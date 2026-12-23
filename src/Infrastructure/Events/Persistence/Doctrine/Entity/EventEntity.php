@@ -44,11 +44,14 @@ class EventEntity
     #[ORM\Column(name: 'old_price', type: 'integer', nullable: true)]
     private ?int $oldPrice;
 
-    #[ORM\Column(type: 'integer')]
-    private int $cover;
+    #[ORM\Column(name: 'image_url', type: 'string', length: 255)]
+    private string $imageUrl;
 
     #[ORM\Column(type: 'string', length: 100, nullable: true)]
     private ?string $sport;
+
+    #[ORM\Column(name: 'suggested_origin', type: 'string', length: 100, nullable: true)]
+    private ?string $suggestedOrigin;
 
     #[ORM\Column(name: 'sort_order', type: 'integer')]
     private int $sortOrder;
@@ -64,8 +67,9 @@ class EventEntity
         string $endTime,
         int $price,
         ?int $oldPrice,
-        int $cover,
+        string $imageUrl,
         ?string $sport,
+        ?string $suggestedOrigin,
         int $sortOrder,
     ) {
         $this->id = $id;
@@ -78,8 +82,9 @@ class EventEntity
         $this->endTime = $endTime;
         $this->price = $price;
         $this->oldPrice = $oldPrice;
-        $this->cover = $cover;
+        $this->imageUrl = $imageUrl;
         $this->sport = $sport;
+        $this->suggestedOrigin = $suggestedOrigin;
         $this->sortOrder = $sortOrder;
     }
 
@@ -93,8 +98,9 @@ class EventEntity
         string $endTime,
         int $price,
         ?int $oldPrice,
-        int $cover,
+        string $imageUrl,
         ?string $sport,
+        ?string $suggestedOrigin,
         int $sortOrder,
     ): void {
         $this->title = $title;
@@ -106,8 +112,9 @@ class EventEntity
         $this->endTime = $endTime;
         $this->price = $price;
         $this->oldPrice = $oldPrice;
-        $this->cover = $cover;
+        $this->imageUrl = $imageUrl;
         $this->sport = $sport;
+        $this->suggestedOrigin = $suggestedOrigin;
         $this->sortOrder = $sortOrder;
     }
 
@@ -124,8 +131,9 @@ class EventEntity
             endTime: $this->endTime,
             price: $this->price,
             oldPrice: $this->oldPrice,
-            cover: $this->cover,
+            imageUrl: $this->imageUrl,
             sport: $this->sport,
+            suggestedOrigin: $this->suggestedOrigin,
         );
     }
 }

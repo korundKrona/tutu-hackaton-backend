@@ -26,15 +26,17 @@ final class GetEventController extends AbstractController
         path: '/api/events/{eventId}',
         summary: 'Карточка мероприятия, расчёт поездки, альтернативы или просмотр бронирования',
         parameters: [
-            new OA\Parameter(name: 'eventId', in: 'path', required: true, schema: new OA\Schema(type: 'string', example: 'mukka')),
+            new OA\Parameter(name: 'eventId', in: 'path', required: true, schema: new OA\Schema(type: 'string', example: 'dora')),
             new OA\Parameter(name: 'bookingId', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
             new OA\Parameter(name: 'origin', in: 'query', required: false, schema: new OA\Schema(type: 'string', example: 'Нижний Тагил')),
             new OA\Parameter(name: 'people', in: 'query', required: false, schema: new OA\Schema(type: 'integer', minimum: 1, maximum: 12, example: 2)),
             new OA\Parameter(name: 'departureFrom', in: 'query', required: false, schema: new OA\Schema(type: 'string', format: 'date')),
             new OA\Parameter(name: 'returnBy', in: 'query', required: false, schema: new OA\Schema(type: 'string', format: 'date')),
             new OA\Parameter(name: 'budget', in: 'query', required: false, schema: new OA\Schema(type: 'integer', minimum: 1, example: 10000)),
+            new OA\Parameter(name: 'hasTicket', in: 'query', required: false, schema: new OA\Schema(type: 'boolean', example: false)),
             new OA\Parameter(name: 'service', in: 'query', required: false, schema: new OA\Schema(type: 'string', example: 'transfer')),
             new OA\Parameter(name: 'departure', in: 'query', required: false, schema: new OA\Schema(type: 'string', example: '15:45')),
+            new OA\Parameter(name: 'returnDeparture', in: 'query', required: false, schema: new OA\Schema(type: 'string', example: '08:00')),
             new OA\Parameter(name: 'nights', in: 'query', required: false, schema: new OA\Schema(type: 'integer', minimum: 0, maximum: 2, example: 1)),
             new OA\Parameter(name: 'hotel', in: 'query', required: false, schema: new OA\Schema(type: 'integer', minimum: 0, example: 0)),
         ],
@@ -62,6 +64,8 @@ final class GetEventController extends AbstractController
             departure: $query->has('departure') ? (string) $query->get('departure') : null,
             nightsRaw: $all['nights'] ?? null,
             hotelRaw: $all['hotel'] ?? null,
+            hasTicketRaw: $all['hasTicket'] ?? null,
+            returnDeparture: $query->has('returnDeparture') ? (string) $query->get('returnDeparture') : null,
         );
 
         $response = $this->json([

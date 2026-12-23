@@ -17,8 +17,9 @@ final readonly class Event
         public string $endTime,
         public int $price,
         public ?int $oldPrice,
-        public int $cover,
+        public string $imageUrl,
         public ?string $sport = null,
+        public ?string $suggestedOrigin = null,
     ) {
     }
 
@@ -31,6 +32,10 @@ final readonly class Event
             'id' => $this->id,
             'title' => $this->title,
         ];
+
+        if ($this->suggestedOrigin !== null) {
+            $data['suggestedOrigin'] = $this->suggestedOrigin;
+        }
 
         if ($this->sport !== null) {
             $data['sport'] = $this->sport;
@@ -46,7 +51,7 @@ final readonly class Event
             $data['oldPrice'] = $this->oldPrice;
         }
 
-        $data['cover'] = $this->cover;
+        $data['imageUrl'] = $this->imageUrl;
         $data['endTime'] = $this->endTime;
         $data['date'] = $this->date;
 

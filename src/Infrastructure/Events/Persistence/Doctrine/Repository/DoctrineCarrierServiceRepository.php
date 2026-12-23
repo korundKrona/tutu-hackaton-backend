@@ -44,10 +44,14 @@ final readonly class DoctrineCarrierServiceRepository implements CarrierServiceR
                 $service->status,
                 $service->price,
                 $service->delay,
+                $service->minPassengers,
+                $service->estimatedPrice,
+                $service->decisionBy,
             );
             $this->em->persist($entity);
         } else {
             $entity->update($service->status, $service->price, $service->delay);
+            $entity->updateCampaignMeta($service->minPassengers, $service->estimatedPrice, $service->decisionBy);
         }
 
         $this->em->flush();

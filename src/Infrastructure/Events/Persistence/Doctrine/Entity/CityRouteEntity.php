@@ -37,7 +37,7 @@ class CityRouteEntity
     #[ORM\Column(type: 'json')]
     private array $departures;
 
-    /** @var list<string> */
+    /** @var list<list<string>> */
     #[ORM\Column(type: 'json')]
     private array $returns;
 
@@ -47,7 +47,7 @@ class CityRouteEntity
 
     /**
      * @param list<string> $departures
-     * @param list<string> $returns
+     * @param list<list<string>> $returns
      * @param list<array{name: string, rate: int, walk: int}> $hotels
      */
     public function __construct(
@@ -76,7 +76,7 @@ class CityRouteEntity
 
     /**
      * @param list<string> $departures
-     * @param list<string> $returns
+     * @param list<list<string>> $returns
      * @param list<array{name: string, rate: int, walk: int}> $hotels
      */
     public function updateFromCatalog(

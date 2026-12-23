@@ -29,6 +29,8 @@ final class ItineraryCalculator
         Event $event,
         string $origin,
         int $people,
+        bool $hasTicket,
+        ?string $format,
         ?string $departureFrom,
         ?string $returnBy,
         ?int $budget,
@@ -45,48 +47,70 @@ final class ItineraryCalculator
         }
 
         if ($origin === $event->city) {
-            $plan = $this->buildSameCityPlan($event, $origin, $people);
-            $issue = $this->checkPlanConstraints($event->date, $event->date, $plan['totalPrice'], $departureFrom, $returnBy, $budget);
+            if ($format === 'overnight') {
+                return null;
+            }
 
-            return $issue === null ? $plan : null;
+            $plan = $this->buildSameCityPlan($event, $origin, $people, $hasTicket);
+            $issue = $this->checkPlanConstraints($event->date, $event->date, $plan['totalPrice'], $departureFrom, $returnBy, $budget);
+            if ($issue !== null) {
+                return null;
+            }
+
+            if ($format === 'weekend' && !$this->fitsWeekend($event->date, $event->date)) {
+                return null;
+            }
+
+            return $plan;
         }
 
         $ordinaryPlan = null;
-        $ordinaryIssue = null;
         if ($fare !== null && $cityRoute !== null) {
             $ctx = $this->buildOrdinaryContext($event, $origin, $fare, $cityRoute, $connection, $nevyanskDuration, $venueTransfer, $carrierService->delay);
             if ($ctx['validDepartures'] !== []) {
                 $defaultDep = $ctx['validDepartures'][array_key_last($ctx['validDepartures'])];
-                $defaultNights = $ctx['eveningTiming']['margin'] >= 0 ? 0 : 1;
-                $built = $this->buildOrdinaryPlan($event, $origin, $people, $ctx, $defaultDep, $defaultNights, 0);
-                $ordinaryIssue = $this->checkPlanConstraints(
-                    substr($built['route']['startAt'], 0, 10),
-                    $built['returnDate'],
-                    $built['totalPrice'],
-                    $departureFrom,
-                    $returnBy,
-                    $budget,
-                );
-                if ($ordinaryIssue === null) {
-                    $ordinaryPlan = $built;
+                $nights = match ($format) {
+                    'evening' => 0,
+                    'overnight' => 1,
+                    default => $ctx['eveningTiming']['margin'] >= 0 ? 0 : 1,
+                };
+
+                if ($nights === 0 && $ctx['eveningTiming']['margin'] < 0) {
+                    $ordinaryPlan = null;
+                } else {
+                    $defaultRet = $this->defaultReturnDeparture($cityRoute, $nights);
+                    $built = $this->buildOrdinaryPlan($event, $origin, $people, $hasTicket, $ctx, $defaultDep, $defaultRet, $nights, 0);
+                    $startDate = substr($built['route']['startAt'], 0, 10);
+                    $issue = $this->checkPlanConstraints(
+                        $startDate,
+                        $built['returnDate'],
+                        $built['totalPrice'],
+                        $departureFrom,
+                        $returnBy,
+                        $budget,
+                    );
+                    if ($issue === null && ($format !== 'weekend' || $this->fitsWeekend($startDate, $built['returnDate']))) {
+                        $ordinaryPlan = $built;
+                    }
                 }
             }
         }
 
         $transferPlan = null;
-        if ($carrierService->status === CarrierService::STATUS_CONFIRMED && $carrierService->price !== null && $groupTransfer !== null) {
+        if ($format !== 'overnight' && $carrierService->status === CarrierService::STATUS_CONFIRMED && $carrierService->price !== null && $groupTransfer !== null) {
             $stop = $this->findStopInGroupTransfer($groupTransfer, $origin);
             if ($stop !== null) {
-                $builtTransfer = $this->buildTransferPlan($event, $origin, $people, $carrierService->price, $groupTransfer, $stop);
-                $transferIssue = $this->checkPlanConstraints(
-                    substr($builtTransfer['route']['startAt'], 0, 10),
+                $builtTransfer = $this->buildTransferPlan($event, $origin, $people, $hasTicket, $carrierService->price, $groupTransfer, $stop);
+                $startDate = substr($builtTransfer['route']['startAt'], 0, 10);
+                $issue = $this->checkPlanConstraints(
+                    $startDate,
                     $builtTransfer['returnDate'],
                     $builtTransfer['totalPrice'],
                     $departureFrom,
                     $returnBy,
                     $budget,
                 );
-                if ($transferIssue === null) {
+                if ($issue === null && ($format !== 'weekend' || $this->fitsWeekend($startDate, $builtTransfer['returnDate']))) {
                     $transferPlan = $builtTransfer;
                 }
             }
@@ -107,11 +131,13 @@ final class ItineraryCalculator
         Event $event,
         string $origin,
         int $people,
+        bool $hasTicket,
         ?string $departureFrom,
         ?string $returnBy,
         ?int $budget,
         ?string $selectedService,
         ?string $selectedDeparture,
+        ?string $selectedReturnDeparture,
         ?int $selectedNights,
         ?int $selectedHotel,
         ?int $fare,
@@ -145,11 +171,11 @@ final class ItineraryCalculator
         }
 
         if ($origin === $event->city) {
-            if ($selectedService !== null || $selectedDeparture !== null || ($selectedNights !== null && $selectedNights !== 0) || ($selectedHotel !== null && $selectedHotel !== 0)) {
+            if ($selectedService !== null || $selectedDeparture !== null || $selectedReturnDeparture !== null || ($selectedNights !== null && $selectedNights !== 0) || ($selectedHotel !== null && $selectedHotel !== 0)) {
                 throw BadRequestException::forField('options', 'Для поездки в своём городе выбор рейса и отеля недоступен.');
             }
 
-            $plan = $this->buildSameCityPlan($event, $origin, $people);
+            $plan = $this->buildSameCityPlan($event, $origin, $people, $hasTicket);
             $issue = $this->checkPlanConstraints($event->date, $event->date, $plan['totalPrice'], $departureFrom, $returnBy, $budget);
 
             if ($issue !== null) {
@@ -177,9 +203,10 @@ final class ItineraryCalculator
                 if ($selectedDeparture === null) {
                     throw BadRequestException::forField('service', 'Трансфер для этого города недоступен.');
                 }
-                // Stale link fallback: drop service, departure, nights, hotel and recalculate ordinary plan
+                // Stale link fallback
                 $selectedService = null;
                 $selectedDeparture = null;
+                $selectedReturnDeparture = null;
                 $selectedNights = null;
                 $selectedHotel = null;
             } else {
@@ -194,7 +221,7 @@ final class ItineraryCalculator
                     throw BadRequestException::forField('hotel', 'Для трансфера выбор отеля недоступен.');
                 }
 
-                $plan = $this->buildTransferPlan($event, $origin, $people, (int) $carrierService->price, $groupTransfer, $transferStop);
+                $plan = $this->buildTransferPlan($event, $origin, $people, $hasTicket, (int) $carrierService->price, $groupTransfer, $transferStop);
                 $issue = $this->checkPlanConstraints(
                     substr($plan['route']['startAt'], 0, 10),
                     $plan['returnDate'],
@@ -217,17 +244,21 @@ final class ItineraryCalculator
                     ];
                 }
 
+                $defaultDep = $ctx !== null && $ctx['validDepartures'] !== [] ? $ctx['validDepartures'][array_key_last($ctx['validDepartures'])] : null;
                 $choices = $this->buildChoices(
                     $event,
                     $origin,
                     $people,
+                    $hasTicket,
                     $departureFrom,
                     $returnBy,
                     $budget,
                     $ctx,
-                    $ctx !== null && $ctx['validDepartures'] !== [] ? $ctx['validDepartures'][array_key_last($ctx['validDepartures'])] : null,
+                    $defaultDep,
+                    $ctx !== null ? $this->defaultReturnDeparture($ctx['cityRoute'], 0) : null,
                     0,
                     0,
+                    true,
                     $carrierService,
                     $groupTransfer,
                     $transferStop,
@@ -247,7 +278,7 @@ final class ItineraryCalculator
             ? $this->buildOrdinaryContext($event, $origin, $fare, $cityRoute, $connection, $nevyanskDuration, $venueTransfer, $carrierService->delay)
             : null;
 
-        $hasExplicitOrdinary = $selectedDeparture !== null || $selectedNights !== null || $selectedHotel !== null;
+        $hasExplicitOrdinary = $selectedDeparture !== null || $selectedReturnDeparture !== null || $selectedNights !== null || $selectedHotel !== null;
 
         if ($ctx === null || $ctx['validDepartures'] === []) {
             if ($hasExplicitOrdinary) {
@@ -255,7 +286,7 @@ final class ItineraryCalculator
             }
 
             if ($transferStop !== null) {
-                $plan = $this->buildTransferPlan($event, $origin, $people, (int) $carrierService->price, $groupTransfer, $transferStop);
+                $plan = $this->buildTransferPlan($event, $origin, $people, $hasTicket, (int) $carrierService->price, $groupTransfer, $transferStop);
                 $issue = $this->checkPlanConstraints(
                     substr($plan['route']['startAt'], 0, 10),
                     $plan['returnDate'],
@@ -276,7 +307,7 @@ final class ItineraryCalculator
 
                 return [
                     'plan' => $plan,
-                    'choices' => $this->buildChoices($event, $origin, $people, $departureFrom, $returnBy, $budget, null, null, 0, 0, $carrierService, $groupTransfer, $transferStop),
+                    'choices' => $this->buildChoices($event, $origin, $people, $hasTicket, $departureFrom, $returnBy, $budget, null, null, null, 0, 0, true, $carrierService, $groupTransfer, $transferStop),
                     'issue' => null,
                 ];
             }
@@ -291,7 +322,6 @@ final class ItineraryCalculator
             ];
         }
 
-        // Validate explicit ordinary options
         $chosenDeparture = $selectedDeparture ?? $ctx['validDepartures'][array_key_last($ctx['validDepartures'])];
         if (!in_array($chosenDeparture, $ctx['validDepartures'], true)) {
             throw BadRequestException::forField('departure', 'Указанный рейс недоступен.');
@@ -302,35 +332,41 @@ final class ItineraryCalculator
             throw BadRequestException::forField('nights', 'Допустимо от 0 до 2 ночей.');
         }
 
+        $availableReturnsForNights = $ctx['cityRoute']->returns[$chosenNights] ?? [];
+        $chosenReturnDeparture = $selectedReturnDeparture ?? $this->defaultReturnDeparture($ctx['cityRoute'], $chosenNights);
+        if (!in_array($chosenReturnDeparture, $availableReturnsForNights, true)) {
+            throw BadRequestException::forField('returnDeparture', 'Указанный обратный рейс недоступен.');
+        }
+
         $chosenHotel = $selectedHotel ?? 0;
         if ($chosenHotel < 0 || $chosenHotel >= count($ctx['cityRoute']->hotels)) {
             throw BadRequestException::forField('hotel', 'Указанный отель не найден.');
         }
 
         if ($hasExplicitOrdinary) {
-            $eval = $this->evaluateOrdinaryOption($event, $origin, $people, $ctx, $chosenDeparture, $chosenNights, $chosenHotel, $departureFrom, $returnBy, $budget);
+            $eval = $this->evaluateOrdinaryOption($event, $origin, $people, $hasTicket, $ctx, $chosenDeparture, $chosenReturnDeparture, $chosenNights, $chosenHotel, $departureFrom, $returnBy, $budget);
             if ($eval['issue'] !== null) {
                 return [
                     'plan' => null,
                     'choices' => null,
                     'issue' => $eval['issue'],
-                    'timing' => $ctx['eveningTiming'],
+                    'timing' => $eval['timing'],
                 ];
             }
 
             return [
                 'plan' => $eval['plan'],
-                'choices' => $this->buildChoices($event, $origin, $people, $departureFrom, $returnBy, $budget, $ctx, $chosenDeparture, $chosenNights, $chosenHotel, $carrierService, $groupTransfer, $transferStop),
+                'choices' => $this->buildChoices($event, $origin, $people, $hasTicket, $departureFrom, $returnBy, $budget, $ctx, $chosenDeparture, $chosenReturnDeparture, $chosenNights, $chosenHotel, false, $carrierService, $groupTransfer, $transferStop),
                 'issue' => null,
             ];
         }
 
         // Automatic selection between ordinary and confirmed transfer
-        $eval = $this->evaluateOrdinaryOption($event, $origin, $people, $ctx, $chosenDeparture, $chosenNights, $chosenHotel, $departureFrom, $returnBy, $budget);
+        $eval = $this->evaluateOrdinaryOption($event, $origin, $people, $hasTicket, $ctx, $chosenDeparture, $chosenReturnDeparture, $chosenNights, $chosenHotel, $departureFrom, $returnBy, $budget);
         $ordinaryPlan = $eval['issue'] === null ? $eval['plan'] : null;
 
         if ($transferStop !== null) {
-            $transferPlan = $this->buildTransferPlan($event, $origin, $people, (int) $carrierService->price, $groupTransfer, $transferStop);
+            $transferPlan = $this->buildTransferPlan($event, $origin, $people, $hasTicket, (int) $carrierService->price, $groupTransfer, $transferStop);
             $transferIssue = $this->checkPlanConstraints(
                 substr($transferPlan['route']['startAt'], 0, 10),
                 $transferPlan['returnDate'],
@@ -343,7 +379,7 @@ final class ItineraryCalculator
             if ($transferIssue === null && ($ordinaryPlan === null || $transferPlan['totalPrice'] < $ordinaryPlan['totalPrice'])) {
                 return [
                     'plan' => $transferPlan,
-                    'choices' => $this->buildChoices($event, $origin, $people, $departureFrom, $returnBy, $budget, $ctx, $chosenDeparture, 0, 0, $carrierService, $groupTransfer, $transferStop),
+                    'choices' => $this->buildChoices($event, $origin, $people, $hasTicket, $departureFrom, $returnBy, $budget, $ctx, $chosenDeparture, $this->defaultReturnDeparture($ctx['cityRoute'], 0), 0, 0, true, $carrierService, $groupTransfer, $transferStop),
                     'issue' => null,
                 ];
             }
@@ -352,7 +388,7 @@ final class ItineraryCalculator
         if ($ordinaryPlan !== null) {
             return [
                 'plan' => $ordinaryPlan,
-                'choices' => $this->buildChoices($event, $origin, $people, $departureFrom, $returnBy, $budget, $ctx, $chosenDeparture, $chosenNights, $chosenHotel, $carrierService, $groupTransfer, $transferStop),
+                'choices' => $this->buildChoices($event, $origin, $people, $hasTicket, $departureFrom, $returnBy, $budget, $ctx, $chosenDeparture, $chosenReturnDeparture, $chosenNights, $chosenHotel, false, $carrierService, $groupTransfer, $transferStop),
                 'issue' => null,
             ];
         }
@@ -361,12 +397,12 @@ final class ItineraryCalculator
             'plan' => null,
             'choices' => null,
             'issue' => $eval['issue'],
-            'timing' => $ctx['eveningTiming'],
+            'timing' => $eval['timing'],
         ];
     }
 
     /**
-     * @param array{service?: mixed, departure?: mixed, nights?: mixed, hotel?: mixed}|null $options
+     * @param array{service?: mixed, departure?: mixed, returnDeparture?: mixed, nights?: mixed, hotel?: mixed}|null $options
      * @param array<string, mixed>|null $groupTransfer
      * @return array<string, mixed>
      */
@@ -374,6 +410,7 @@ final class ItineraryCalculator
         Event $event,
         string $origin,
         int $people,
+        bool $hasTicket,
         ?int $budget,
         ?array $options,
         ?int $fare,
@@ -389,11 +426,14 @@ final class ItineraryCalculator
         }
 
         if ($origin === $event->city) {
+            if ($hasTicket) {
+                throw BadRequestException::forField('hasTicket', 'Нельзя оформить поездку в своём городе, если билет уже куплен.');
+            }
             if ($options !== null) {
                 throw BadRequestException::forField('options', 'Для поездки в своём городе options должен быть null.');
             }
 
-            $plan = $this->buildSameCityPlan($event, $origin, $people);
+            $plan = $this->buildSameCityPlan($event, $origin, $people, false);
             if ($budget !== null && $plan['totalPrice'] > $budget) {
                 $excess = $plan['totalPrice'] - $budget;
                 throw BadRequestException::forField('budget', 'Поездка выходит за рамки бюджета. Не хватает ' . $this->formatRubles($excess) . '.');
@@ -408,6 +448,7 @@ final class ItineraryCalculator
 
         $service = $options['service'] ?? null;
         $departure = $options['departure'] ?? null;
+        $returnDeparture = $options['returnDeparture'] ?? null;
         $nights = $options['nights'] ?? null;
         $hotel = $options['hotel'] ?? null;
 
@@ -432,7 +473,7 @@ final class ItineraryCalculator
                 throw BadRequestException::forField('hotel', 'Для трансфера выбор отеля недоступен.');
             }
 
-            $plan = $this->buildTransferPlan($event, $origin, $people, $carrierService->price, $groupTransfer, $stop);
+            $plan = $this->buildTransferPlan($event, $origin, $people, $hasTicket, $carrierService->price, $groupTransfer, $stop);
             if ($budget !== null && $plan['totalPrice'] > $budget) {
                 $excess = $plan['totalPrice'] - $budget;
                 throw BadRequestException::forField('budget', 'Поездка выходит за рамки бюджета. Не хватает ' . $this->formatRubles($excess) . '.');
@@ -456,11 +497,16 @@ final class ItineraryCalculator
         if (!is_int($nights) || $nights < 0 || $nights > 2) {
             throw BadRequestException::forField('nights', 'Допустимо от 0 до 2 ночей.');
         }
+        $availableReturns = $cityRoute->returns[$nights] ?? [];
+        $resolvedReturnDeparture = $returnDeparture ?? $this->defaultReturnDeparture($cityRoute, $nights);
+        if (!is_string($resolvedReturnDeparture) || !in_array($resolvedReturnDeparture, $availableReturns, true)) {
+            throw BadRequestException::forField('returnDeparture', 'Указанный обратный рейс недоступен.');
+        }
         if (!is_int($hotel) || $hotel < 0 || $hotel >= count($ctx['cityRoute']->hotels)) {
             throw BadRequestException::forField('hotel', 'Указанный отель не найден.');
         }
 
-        $eval = $this->evaluateOrdinaryOption($event, $origin, $people, $ctx, $departure, $nights, $hotel, null, null, $budget);
+        $eval = $this->evaluateOrdinaryOption($event, $origin, $people, $hasTicket, $ctx, $departure, $resolvedReturnDeparture, $nights, $hotel, null, null, $budget);
         if ($eval['issue'] !== null) {
             $field = $eval['issue']['code'] === 'OVER_BUDGET' ? 'budget' : 'options';
             throw BadRequestException::forField($field, (string) $eval['issue']['message']);
@@ -474,19 +520,42 @@ final class ItineraryCalculator
         return trim($event->venue) === '' || trim($event->time) === '' || trim($event->endTime) === '';
     }
 
+    private function fitsWeekend(string $startDate, string $returnDate): bool
+    {
+        $startDt = new \DateTimeImmutable($startDate);
+        $dow = (int) $startDt->format('N');
+        if ($dow < 5) {
+            return false;
+        }
+        $sunday = $startDt->modify(sprintf('+%d days', 7 - $dow))->format('Y-m-d');
+
+        return $returnDate <= $sunday;
+    }
+
+    private function defaultReturnDeparture(CityRoute $cityRoute, int $nights): string
+    {
+        $list = $cityRoute->returns[$nights] ?? [];
+        if ($list === []) {
+            return '00:00';
+        }
+
+        return $nights === 0 ? $list[array_key_last($list)] : $list[0];
+    }
+
     /**
      * @return array<string, mixed>
      */
-    private function buildSameCityPlan(Event $event, string $origin, int $people): array
+    private function buildSameCityPlan(Event $event, string $origin, int $people, bool $hasTicket): array
     {
         return [
             'origin' => $origin,
             'people' => $people,
+            'hasTicket' => $hasTicket,
             'route' => null,
             'transportPrice' => 0,
             'accommodationPrice' => 0,
             'returnDate' => $event->date,
-            'totalPrice' => $event->price * $people,
+            'totalPrice' => ($hasTicket ? 0 : $event->price) * $people,
         ];
     }
 
@@ -528,14 +597,42 @@ final class ItineraryCalculator
             }
         }
 
-        $eveningTime = $cityRoute->returns[0];
-        $eveningDep = new \DateTimeImmutable(sprintf('%s %s', $event->date, $eveningTime));
+        $eveningTime = $this->defaultReturnDeparture($cityRoute, 0);
+        $eveningTiming = $this->computeEveningTiming($event->date, $eveningTime, $actualEventEnd, $delay, $transfer, $boarding);
+
+        return [
+            'fare' => $fare,
+            'cityRoute' => $cityRoute,
+            'duration' => $duration,
+            'transfer' => $transfer,
+            'boarding' => $boarding,
+            'connection' => $effectiveConnection,
+            'actualEventEnd' => $actualEventEnd,
+            'delay' => $delay,
+            'validDepartures' => $validDepartures,
+            'eveningTime' => $eveningTime,
+            'eveningTiming' => $eveningTiming,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function computeEveningTiming(
+        string $eventDate,
+        string $eveningTime,
+        \DateTimeImmutable $actualEventEnd,
+        int $delay,
+        int $transfer,
+        int $boarding,
+    ): array {
+        $eveningDep = new \DateTimeImmutable(sprintf('%s %s', $eventDate, $eveningTime));
         $required = self::EXIT_MINUTES + $transfer + $boarding;
         $earliest = $actualEventEnd->modify(sprintf('+%d minutes', $required));
         $available = (int) (($eveningDep->getTimestamp() - $actualEventEnd->getTimestamp()) / 60);
         $margin = $available - $required;
 
-        $eveningTiming = [
+        return [
             'endAt' => $actualEventEnd->format('Y-m-d\TH:i'),
             'delay' => $delay,
             'exit' => self::EXIT_MINUTES,
@@ -547,48 +644,42 @@ final class ItineraryCalculator
             'available' => $available,
             'margin' => $margin,
         ];
-
-        return [
-            'fare' => $fare,
-            'cityRoute' => $cityRoute,
-            'duration' => $duration,
-            'transfer' => $transfer,
-            'boarding' => $boarding,
-            'connection' => $effectiveConnection,
-            'actualEventEnd' => $actualEventEnd,
-            'validDepartures' => $validDepartures,
-            'eveningTime' => $eveningTime,
-            'eveningTiming' => $eveningTiming,
-        ];
     }
 
     /**
      * @param array<string, mixed> $ctx
-     * @return array{plan: array<string, mixed>|null, issue: array<string, mixed>|null}
+     * @return array{plan: array<string, mixed>|null, issue: array<string, mixed>|null, timing: array<string, mixed>}
      */
     private function evaluateOrdinaryOption(
         Event $event,
         string $origin,
         int $people,
+        bool $hasTicket,
         array $ctx,
         string $departure,
+        string $returnDeparture,
         int $nights,
         int $hotel,
         ?string $departureFrom,
         ?string $returnBy,
         ?int $budget,
     ): array {
-        if ($nights === 0 && $ctx['eveningTiming']['margin'] < 0) {
+        $timing = $nights === 0
+            ? $this->computeEveningTiming($event->date, $returnDeparture, $ctx['actualEventEnd'], (int) $ctx['delay'], (int) $ctx['transfer'], (int) $ctx['boarding'])
+            : $ctx['eveningTiming'];
+
+        if ($nights === 0 && $timing['margin'] < 0) {
             return [
                 'plan' => null,
                 'issue' => [
                     'code' => 'MISSED_RETURN',
-                    'message' => sprintf('Не хватает %d мин до рейса в %s', abs((int) $ctx['eveningTiming']['margin']), $ctx['eveningTime']),
+                    'message' => sprintf('Не хватает %d мин до рейса в %s', abs((int) $timing['margin']), $returnDeparture),
                 ],
+                'timing' => $timing,
             ];
         }
 
-        $plan = $this->buildOrdinaryPlan($event, $origin, $people, $ctx, $departure, $nights, $hotel);
+        $plan = $this->buildOrdinaryPlan($event, $origin, $people, $hasTicket, $ctx, $departure, $returnDeparture, $nights, $hotel);
         $issue = $this->checkPlanConstraints(
             substr($plan['route']['startAt'], 0, 10),
             $plan['returnDate'],
@@ -601,6 +692,7 @@ final class ItineraryCalculator
         return [
             'plan' => $issue === null ? $plan : null,
             'issue' => $issue,
+            'timing' => $timing,
         ];
     }
 
@@ -612,8 +704,10 @@ final class ItineraryCalculator
         Event $event,
         string $origin,
         int $people,
+        bool $hasTicket,
         array $ctx,
         string $departure,
+        string $returnDeparture,
         int $nights,
         int $hotelIndex,
     ): array {
@@ -639,8 +733,7 @@ final class ItineraryCalculator
             : $outboundDep;
 
         $returnDateObj = (new \DateTimeImmutable($event->date))->modify(sprintf('+%d days', $nights));
-        $returnTime = $cityRoute->returns[$nights];
-        $inboundDep = new \DateTimeImmutable(sprintf('%s %s', $returnDateObj->format('Y-m-d'), $returnTime));
+        $inboundDep = new \DateTimeImmutable(sprintf('%s %s', $returnDateObj->format('Y-m-d'), $returnDeparture));
         $inboundArr = $inboundDep->modify(sprintf('+%d minutes', $duration))->modify($minusOffsetMod);
         $homeAt = $connection > 0
             ? $inboundArr->modify(sprintf('+%d minutes', self::AIRPORT_TRANSFER_RETURN_MINUTES + $connection))
@@ -668,14 +761,21 @@ final class ItineraryCalculator
             $accommodationPrice = $hotelObj['rate'] * $nights;
         }
 
-        $totalPrice = ($event->price + $fare + $accommodationPrice) * $people;
+        $ticketPrice = $hasTicket ? 0 : $event->price;
+        $totalPrice = ($ticketPrice + $fare + $accommodationPrice) * $people;
+
+        $timing = $nights === 0
+            ? $this->computeEveningTiming($event->date, $returnDeparture, $actualEventEnd, (int) $ctx['delay'], $transfer, $boarding)
+            : $ctx['eveningTiming'];
 
         return [
             'origin' => $origin,
             'people' => $people,
+            'hasTicket' => $hasTicket,
             'route' => [
                 'options' => [
                     'departure' => $departure,
+                    'returnDeparture' => $returnDeparture,
                     'nights' => $nights,
                     'hotel' => $hotelIndex,
                 ],
@@ -699,9 +799,9 @@ final class ItineraryCalculator
                     'price' => $inboundPrice,
                 ],
                 'homeAt' => $homeAt->format('Y-m-d\TH:i'),
-                'eveningDeparture' => $ctx['eveningTime'],
-                'eveningMargin' => $ctx['eveningTiming']['margin'],
-                'timing' => $ctx['eveningTiming'],
+                'eveningDeparture' => $nights === 0 ? $returnDeparture : $ctx['eveningTime'],
+                'eveningMargin' => $timing['margin'],
+                'timing' => $timing,
                 'entry' => self::ENTRY_MINUTES,
                 'stay' => $stay,
             ],
@@ -721,6 +821,7 @@ final class ItineraryCalculator
         Event $event,
         string $origin,
         int $people,
+        bool $hasTicket,
         int $transferPrice,
         array $groupTransfer,
         array $stop,
@@ -734,11 +835,13 @@ final class ItineraryCalculator
 
         $outboundPrice = (int) ceil($transferPrice / 2);
         $inboundPrice = $transferPrice - $outboundPrice;
-        $totalPrice = ($event->price + $transferPrice) * $people;
+        $ticketPrice = $hasTicket ? 0 : $event->price;
+        $totalPrice = ($ticketPrice + $transferPrice) * $people;
 
         return [
             'origin' => $origin,
             'people' => $people,
+            'hasTicket' => $hasTicket,
             'route' => [
                 'options' => [
                     'service' => 'transfer',
@@ -783,33 +886,52 @@ final class ItineraryCalculator
      * @param array<string, mixed>|null $ctx
      * @param array<string, mixed>|null $groupTransfer
      * @param array<string, mixed>|null $transferStop
-     * @return array{departures: list<string>, formats: list<array<string, mixed>>, hotels: list<array<string, mixed>>}
+     * @return array{departures: list<string>, returns: list<string>, formats: list<array<string, mixed>>, hotels: list<array<string, mixed>>}
      */
     private function buildChoices(
         Event $event,
         string $origin,
         int $people,
+        bool $hasTicket,
         ?string $departureFrom,
         ?string $returnBy,
         ?int $budget,
         ?array $ctx,
         ?string $chosenDeparture,
+        ?string $chosenReturnDeparture,
         int $chosenNights,
         int $chosenHotel,
+        bool $isTransferSelected,
         CarrierService $carrierService,
         ?array $groupTransfer,
         ?array $transferStop,
     ): array {
         $departures = $ctx !== null ? $ctx['validDepartures'] : [];
+        $returns = [];
         $formats = [];
 
         if ($ctx !== null && $chosenDeparture !== null) {
+            /** @var CityRoute $cityRoute */
+            $cityRoute = $ctx['cityRoute'];
+            if (!$isTransferSelected) {
+                foreach ($cityRoute->returns[$chosenNights] ?? [] as $retTime) {
+                    $evalRet = $this->evaluateOrdinaryOption($event, $origin, $people, $hasTicket, $ctx, $chosenDeparture, $retTime, $chosenNights, $chosenHotel, $departureFrom, $returnBy, $budget);
+                    if ($evalRet['issue'] === null) {
+                        $returns[] = $retTime;
+                    }
+                }
+            }
+
             for ($n = 0; $n <= 2; $n++) {
-                $eval = $this->evaluateOrdinaryOption($event, $origin, $people, $ctx, $chosenDeparture, $n, $chosenHotel, $departureFrom, $returnBy, $budget);
+                $retForFormat = ($n === $chosenNights && $chosenReturnDeparture !== null)
+                    ? $chosenReturnDeparture
+                    : $this->defaultReturnDeparture($cityRoute, $n);
+                $eval = $this->evaluateOrdinaryOption($event, $origin, $people, $hasTicket, $ctx, $chosenDeparture, $retForFormat, $n, $chosenHotel, $departureFrom, $returnBy, $budget);
                 $formats[] = [
                     'nights' => $n,
                     'options' => [
                         'departure' => $chosenDeparture,
+                        'returnDeparture' => $retForFormat,
                         'nights' => $n,
                         'hotel' => $chosenHotel,
                     ],
@@ -821,7 +943,7 @@ final class ItineraryCalculator
         }
 
         if ($transferStop !== null && $groupTransfer !== null && $carrierService->price !== null) {
-            $transferPlan = $this->buildTransferPlan($event, $origin, $people, $carrierService->price, $groupTransfer, $transferStop);
+            $transferPlan = $this->buildTransferPlan($event, $origin, $people, $hasTicket, $carrierService->price, $groupTransfer, $transferStop);
             $transferIssue = $this->checkPlanConstraints(
                 substr($transferPlan['route']['startAt'], 0, 10),
                 $transferPlan['returnDate'],
@@ -849,8 +971,9 @@ final class ItineraryCalculator
         if ($ctx !== null && $chosenNights > 0 && $chosenDeparture !== null) {
             /** @var CityRoute $cityRoute */
             $cityRoute = $ctx['cityRoute'];
+            $retForHotels = $chosenReturnDeparture ?? $this->defaultReturnDeparture($cityRoute, $chosenNights);
             foreach ($cityRoute->hotels as $idx => $hotelObj) {
-                $eval = $this->evaluateOrdinaryOption($event, $origin, $people, $ctx, $chosenDeparture, $chosenNights, $idx, $departureFrom, $returnBy, $budget);
+                $eval = $this->evaluateOrdinaryOption($event, $origin, $people, $hasTicket, $ctx, $chosenDeparture, $retForHotels, $chosenNights, $idx, $departureFrom, $returnBy, $budget);
                 $hotels[] = [
                     'name' => $hotelObj['name'],
                     'rate' => $hotelObj['rate'],
@@ -862,6 +985,7 @@ final class ItineraryCalculator
 
         return [
             'departures' => $departures,
+            'returns' => $returns,
             'formats' => $formats,
             'hotels' => $hotels,
         ];

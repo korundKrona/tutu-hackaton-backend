@@ -41,6 +41,8 @@ final readonly class GetEventDetailsUseCase
         ?string $departure,
         mixed $nightsRaw,
         mixed $hotelRaw,
+        mixed $hasTicketRaw = null,
+        ?string $returnDeparture = null,
     ): array {
         $event = $this->catalogRepository->findEventById($eventId);
         if ($event === null) {
@@ -113,6 +115,7 @@ final readonly class GetEventDetailsUseCase
 
         $people = $this->parsePeople($peopleRaw);
         $budget = $this->parseBudget($budgetRaw);
+        $hasTicket = $this->parseBool($hasTicketRaw, 'hasTicket');
         $departureFromDate = $this->parseDate($departureFrom, 'departureFrom');
         $returnByDate = $this->parseDate($returnBy, 'returnBy');
         if ($departureFromDate !== null && $returnByDate !== null && $departureFromDate > $returnByDate) {
@@ -143,11 +146,13 @@ final readonly class GetEventDetailsUseCase
             $event,
             $origin,
             $people,
+            $hasTicket,
             $departureFromDate,
             $returnByDate,
             $budget,
             $service !== null && trim($service) !== '' ? trim($service) : null,
             $departure !== null && trim($departure) !== '' ? trim($departure) : null,
+            $returnDeparture !== null && trim($returnDeparture) !== '' ? trim($returnDeparture) : null,
             $nights,
             $hotel,
             $fare,
@@ -211,6 +216,27 @@ final readonly class GetEventDetailsUseCase
         }
 
         return $val;
+    }
+
+    private function parseBool(mixed $raw, string $field): bool
+    {
+        if ($raw === null || $raw === '') {
+            return false;
+        }
+        if (is_bool($raw)) {
+            return $raw;
+        }
+        if (is_string($raw)) {
+            $v = strtolower(trim($raw));
+            if ($v === 'true' || $v === '1') {
+                return true;
+            }
+            if ($v === 'false' || $v === '0') {
+                return false;
+            }
+        }
+
+        throw BadRequestException::forField($field, 'Ожидается логическое значение true или false.');
     }
 
     private function parseOptionalNonNegativeInt(mixed $raw, string $field): ?int

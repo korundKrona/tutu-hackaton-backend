@@ -32,18 +32,33 @@ class CarrierServiceEntity
     #[ORM\Column(type: 'integer')]
     private int $delay;
 
+    #[ORM\Column(name: 'min_passengers', type: 'integer')]
+    private int $minPassengers;
+
+    #[ORM\Column(name: 'estimated_price', type: 'integer', nullable: true)]
+    private ?int $estimatedPrice;
+
+    #[ORM\Column(name: 'decision_by', type: 'string', length: 16, nullable: true)]
+    private ?string $decisionBy;
+
     public function __construct(
         string $eventId,
         string $eventDate,
         string $status,
         ?int $price,
         int $delay,
+        int $minPassengers = 45,
+        ?int $estimatedPrice = null,
+        ?string $decisionBy = null,
     ) {
         $this->eventId = $eventId;
         $this->eventDate = $eventDate;
         $this->status = $status;
         $this->price = $price;
         $this->delay = $delay;
+        $this->minPassengers = $minPassengers;
+        $this->estimatedPrice = $estimatedPrice;
+        $this->decisionBy = $decisionBy;
     }
 
     public function update(string $status, ?int $price, int $delay): void
@@ -51,6 +66,13 @@ class CarrierServiceEntity
         $this->status = $status;
         $this->price = $price;
         $this->delay = $delay;
+    }
+
+    public function updateCampaignMeta(int $minPassengers, ?int $estimatedPrice, ?string $decisionBy): void
+    {
+        $this->minPassengers = $minPassengers;
+        $this->estimatedPrice = $estimatedPrice;
+        $this->decisionBy = $decisionBy;
     }
 
     public function toDomain(): CarrierService
@@ -61,6 +83,9 @@ class CarrierServiceEntity
             status: $this->status,
             price: $this->price,
             delay: $this->delay,
+            minPassengers: $this->minPassengers,
+            estimatedPrice: $this->estimatedPrice,
+            decisionBy: $this->decisionBy,
         );
     }
 }

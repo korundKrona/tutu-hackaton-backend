@@ -16,6 +16,9 @@ final readonly class CarrierService
         public string $status = self::STATUS_COLLECTING,
         public ?int $price = null,
         public int $delay = 0,
+        public int $minPassengers = 45,
+        public ?int $estimatedPrice = null,
+        public ?string $decisionBy = null,
     ) {
     }
 }

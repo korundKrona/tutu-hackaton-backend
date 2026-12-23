@@ -8,7 +8,7 @@ final readonly class CityRoute
 {
     /**
      * @param list<string> $departures
-     * @param list<string> $returns
+     * @param list<list<string>> $returns
      * @param list<array{name: string, rate: int, walk: int}> $hotels
      */
     public function __construct(

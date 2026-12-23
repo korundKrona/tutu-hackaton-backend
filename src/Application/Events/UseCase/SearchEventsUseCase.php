@@ -33,6 +33,8 @@ final readonly class SearchEventsUseCase
         mixed $peopleRaw,
         mixed $budgetRaw,
         ?string $query,
+        mixed $hasTicketRaw = null,
+        ?string $format = null,
     ): array {
         if ($origin === null || trim($origin) === '') {
             throw BadRequestException::forField('origin', 'Укажите город отправления.');
@@ -44,6 +46,8 @@ final readonly class SearchEventsUseCase
 
         $people = $this->parsePeople($peopleRaw);
         $budget = $this->parseBudget($budgetRaw);
+        $hasTicket = $this->parseBool($hasTicketRaw, 'hasTicket');
+        $parsedFormat = $this->parseFormat($format);
         $departureFromDate = $this->parseDate($departureFrom, 'departureFrom');
         $returnByDate = $this->parseDate($returnBy, 'returnBy');
 
@@ -97,6 +101,8 @@ final readonly class SearchEventsUseCase
                 $event,
                 $origin,
                 $people,
+                $hasTicket,
+                $parsedFormat,
                 $departureFromDate,
                 $returnByDate,
                 $budget,
@@ -157,6 +163,41 @@ final readonly class SearchEventsUseCase
         }
 
         return $val;
+    }
+
+    private function parseBool(mixed $raw, string $field): bool
+    {
+        if ($raw === null || $raw === '') {
+            return false;
+        }
+        if (is_bool($raw)) {
+            return $raw;
+        }
+        if (is_string($raw)) {
+            $v = strtolower(trim($raw));
+            if ($v === 'true' || $v === '1') {
+                return true;
+            }
+            if ($v === 'false' || $v === '0') {
+                return false;
+            }
+        }
+
+        throw BadRequestException::forField($field, 'Ожидается логическое значение true или false.');
+    }
+
+    private function parseFormat(?string $raw): ?string
+    {
+        if ($raw === null || trim($raw) === '') {
+            return null;
+        }
+
+        $v = trim($raw);
+        if (!in_array($v, ['evening', 'overnight', 'weekend'], true)) {
+            throw BadRequestException::forField('format', 'Неизвестный формат поездки.');
+        }
+
+        return $v;
     }
 
     private function parseDate(?string $raw, string $field): ?string

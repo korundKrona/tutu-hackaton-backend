@@ -12,6 +12,7 @@ final class SearchQueryMatcher
         'concerts' => 'концерты',
         'sports' => 'спорт',
         'theatre' => 'театр',
+        'festivals' => 'фестивали',
     ];
 
     public function matches(Event $event, ?string $query): bool

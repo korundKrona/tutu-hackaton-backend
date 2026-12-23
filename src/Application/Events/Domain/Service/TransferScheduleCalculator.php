@@ -102,6 +102,9 @@ final class TransferScheduleCalculator
         return [
             'status' => $carrierService->status,
             'price' => $carrierService->status === CarrierService::STATUS_CONFIRMED ? $carrierService->price : null,
+            'minPassengers' => $carrierService->minPassengers,
+            'estimatedPrice' => $carrierService->estimatedPrice,
+            'decisionBy' => $carrierService->decisionBy,
             'timing' => [
                 'endAt' => $actualEnd->format('Y-m-d\TH:i'),
                 'delay' => $delay,

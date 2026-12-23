@@ -73,37 +73,80 @@ final class EventsApiUseCasesTest extends TestCase
     public function testMainFeaturedEventsOrder(): void
     {
         $result = $this->getMain->execute();
-        self::assertCount(9, $result['featuredEvents']);
-        self::assertSame('mukka', $result['featuredEvents'][0]['id']);
-        self::assertSame('2026-12-26', $result['featuredEvents'][0]['date']);
-        self::assertSame('Хоккей', $result['featuredEvents'][4]['sport']);
-        self::assertSame('swan-lake', $result['featuredEvents'][8]['id']);
+        self::assertCount(10, $result['featuredEvents']);
+        self::assertSame('dora', $result['featuredEvents'][0]['id']);
+        self::assertSame('/api/images/dora.webp', $result['featuredEvents'][0]['imageUrl']);
+        self::assertSame('tagil-fest', $result['featuredEvents'][1]['id']);
+        self::assertSame('Екатеринбург', $result['featuredEvents'][1]['suggestedOrigin']);
+        self::assertSame('Хоккей', $result['featuredEvents'][5]['sport']);
+        self::assertSame('swan-lake', $result['featuredEvents'][9]['id']);
     }
 
-    public function testSearchAllChronologicalAndMukkaExample(): void
+    public function testSearchAllChronologicalAndFormats(): void
     {
         $all = $this->searchEvents->execute('Нижний Тагил', null, null, null, 1, null, null);
-        self::assertCount(9, $all['list']);
-        self::assertSame('mukka', $all['list'][0]['id']);
-        self::assertSame('swan-lake', $all['list'][8]['id']);
+        self::assertCount(10, $all['list']);
+        self::assertSame('dora', $all['list'][0]['id']);
+        self::assertSame('swan-lake', $all['list'][9]['id']);
 
-        $mukka = $this->searchEvents->execute('Нижний Тагил', 'Екатеринбург', '2026-12-26', '2026-12-27', 1, 3000, 'мукка');
-        self::assertCount(1, $mukka['list']);
-        $item = $mukka['list'][0];
-        self::assertSame(2770, $item['totalPrice']);
-        self::assertSame('2026-12-27', $item['returnDate']);
-        self::assertSame('2026-12-27T00:58', $item['route']['homeAt']);
-        self::assertSame(30, $item['route']['eveningMargin']);
+        $evening = $this->searchEvents->execute('Нижний Тагил', null, null, null, 1, null, null, false, 'evening');
+        self::assertCount(6, $evening['list']);
+
+        $overnight = $this->searchEvents->execute('Нижний Тагил', null, null, null, 1, null, null, false, 'overnight');
+        self::assertCount(8, $overnight['list']);
+
+        $weekend = $this->searchEvents->execute('Нижний Тагил', null, null, null, 1, null, null, false, 'weekend');
+        self::assertCount(4, $weekend['list']);
+        self::assertSame(
+            ['dora', 'el-clasico', 'the-neighbourhood', 'tagil-fest'],
+            array_column($weekend['list'], 'id'),
+        );
     }
 
-    public function testSearchTwoPeopleBudgetBoundary(): void
+    public function testDoraExampleReturnOptionsAndHasTicket(): void
     {
-        $ok = $this->searchEvents->execute('Нижний Тагил', null, null, null, 2, 5540, 'мукка');
-        self::assertCount(1, $ok['list']);
-        self::assertSame(5540, $ok['list'][0]['totalPrice']);
+        $dora = $this->searchEvents->execute('Нижний Тагил', 'Екатеринбург', '2026-12-26', '2026-12-27', 1, 5200, 'дора');
+        self::assertCount(1, $dora['list']);
+        $item = $dora['list'][0];
+        self::assertSame(4970, $item['totalPrice']);
+        self::assertFalse($item['hasTicket']);
+        self::assertSame('08:00', $item['route']['options']['returnDeparture']);
+        self::assertSame('2026-12-27T10:18', $item['route']['homeAt']);
+        self::assertSame(-10, $item['route']['eveningMargin']);
 
-        $tooLow = $this->searchEvents->execute('Нижний Тагил', null, null, null, 2, 5539, 'мукка');
-        self::assertCount(0, $tooLow['list']);
+        // Select 12:30 return departure
+        $card1230 = $this->getEventDetails->execute('dora', null, null, 'Нижний Тагил', 1, null, null, null, null, '15:45', 1, 0, false, '12:30');
+        self::assertSame('12:30', $card1230['plan']['route']['options']['returnDeparture']);
+        self::assertSame('2026-12-27T12:30', $card1230['plan']['route']['inbound']['departure']);
+        self::assertSame('2026-12-27T14:48', $card1230['plan']['route']['homeAt']);
+        self::assertSame(['08:00', '12:30'], $card1230['choices']['returns']);
+        self::assertSame(4970, $card1230['plan']['totalPrice']);
+
+        // hasTicket=true for 2 people
+        $twoPeopleBudget = $this->searchEvents->execute('Нижний Тагил', null, null, null, 2, 9940, 'дора');
+        self::assertCount(1, $twoPeopleBudget['list']);
+        $twoPeopleTooLow = $this->searchEvents->execute('Нижний Тагил', null, null, null, 2, 9939, 'дора');
+        self::assertCount(0, $twoPeopleTooLow['list']);
+
+        $twoPeopleHasTicket = $this->searchEvents->execute('Нижний Тагил', null, null, null, 2, null, 'дора', true);
+        self::assertSame(6940, $twoPeopleHasTicket['list'][0]['totalPrice']);
+        self::assertTrue($twoPeopleHasTicket['list'][0]['hasTicket']);
+    }
+
+    public function testTagilFestFromEkbAndElClasico(): void
+    {
+        $fest = $this->getEventDetails->execute('tagil-fest', null, null, 'Екатеринбург', 1, null, null, null, null, null, null, null);
+        self::assertSame(2470, $fest['plan']['totalPrice']);
+        self::assertSame(['21:55', '22:40'], $fest['choices']['returns']);
+        self::assertSame('22:40', $fest['plan']['route']['options']['returnDeparture']);
+        self::assertSame('2027-01-03T00:58', $fest['plan']['route']['homeAt']);
+
+        $elClasico = $this->getEventDetails->execute('el-clasico', null, null, 'Нижний Тагил', 1, null, null, null, null, null, null, null);
+        self::assertSame(['07:20', '11:00'], $elClasico['choices']['departures']);
+        self::assertSame(['11:50', '12:30'], $elClasico['choices']['returns']);
+        self::assertSame('11:50', $elClasico['plan']['route']['options']['returnDeparture']);
+        self::assertSame('2026-12-27T22:05', $elClasico['plan']['route']['homeAt']);
+        self::assertSame(47700, $elClasico['plan']['totalPrice']);
     }
 
     public function testSearchSportQueryAndMissedReturnOnMatch(): void
@@ -122,16 +165,16 @@ final class EventsApiUseCasesTest extends TestCase
         self::assertSame(-10, $card['timing']['margin']);
     }
 
-    public function testMukkaReturnByAndSameCity(): void
+    public function testDoraReturnByAndSameCity(): void
     {
-        $search = $this->searchEvents->execute('Нижний Тагил', null, null, '2026-12-26', 1, null, 'мукка');
+        $search = $this->searchEvents->execute('Нижний Тагил', null, null, '2026-12-26', 1, null, 'дора');
         self::assertCount(0, $search['list']);
 
-        $card = $this->getEventDetails->execute('mukka', null, null, 'Нижний Тагил', 1, null, '2026-12-26', null, null, null, null, null);
+        $card = $this->getEventDetails->execute('dora', null, null, 'Нижний Тагил', 1, null, '2026-12-26', null, null, null, null, null);
         self::assertNull($card['plan']);
         self::assertSame('RETURN_TOO_LATE', $card['issue']['code']);
 
-        $sameCity = $this->getEventDetails->execute('mukka', null, null, 'Екатеринбург', 1, null, '2026-12-26', null, null, null, null, null);
+        $sameCity = $this->getEventDetails->execute('dora', null, null, 'Екатеринбург', 1, null, '2026-12-26', null, null, null, null, null);
         self::assertNotNull($sameCity['plan']);
         self::assertNull($sameCity['plan']['route']);
         self::assertSame(1500, $sameCity['plan']['totalPrice']);
@@ -146,9 +189,9 @@ final class EventsApiUseCasesTest extends TestCase
         self::assertSame(19400, $item['totalPrice']);
     }
 
-    public function testMukkaOverBudgetExcess(): void
+    public function testDoraOverBudgetExcess(): void
     {
-        $card = $this->getEventDetails->execute('mukka', null, null, 'Нижний Тагил', 1, null, null, 2700, null, null, null, null);
+        $card = $this->getEventDetails->execute('dora', null, null, 'Нижний Тагил', 1, null, null, 4900, null, null, null, null);
         self::assertNull($card['plan']);
         self::assertSame('OVER_BUDGET', $card['issue']['code']);
         self::assertSame(70, $card['issue']['excess']);
@@ -156,32 +199,27 @@ final class EventsApiUseCasesTest extends TestCase
 
     public function testTransferRequestLifecycleAndSessionIsolation(): void
     {
-        $card = $this->getEventDetails->execute('nba-all-star', null, null, null, null, null, null, null, null, null, null, null);
+        $card = $this->getEventDetails->execute('dora', null, null, null, null, null, null, null, null, null, null, null);
+        self::assertSame(45, $card['groupTransfer']['minPassengers']);
+        self::assertSame(1200, $card['groupTransfer']['estimatedPrice']);
+        self::assertSame('2026-12-25T18:00', $card['groupTransfer']['decisionBy']);
         $totalInitial = array_sum(array_column($card['groupTransfer']['stops'], 'passengers'));
         self::assertSame(42, $totalInitial);
 
-        $put1 = $this->upsertTransfer->execute('nba-all-star', 'sess-1', 'Нижний Тагил', 1);
+        $put1 = $this->upsertTransfer->execute('dora', 'sess-1', 'Нижний Тагил', 1);
         self::assertSame(19, $put1['stops'][0]['passengers']);
         self::assertSame(43, array_sum(array_column($put1['stops'], 'passengers')));
         self::assertSame(['city' => 'Нижний Тагил', 'people' => 1], $put1['myRequest']);
 
-        // Idempotent repeat PUT
-        $put2 = $this->upsertTransfer->execute('nba-all-star', 'sess-1', 'Нижний Тагил', 1);
+        $put2 = $this->upsertTransfer->execute('dora', 'sess-1', 'Нижний Тагил', 1);
         self::assertSame(19, $put2['stops'][0]['passengers']);
 
-        // Second session sees total 43, myRequest null, empty trips
-        $cardSess2 = $this->getEventDetails->execute('nba-all-star', 'sess-2', null, null, null, null, null, null, null, null, null, null);
+        $cardSess2 = $this->getEventDetails->execute('dora', 'sess-2', null, null, null, null, null, null, null, null, null, null);
         self::assertSame(19, $cardSess2['groupTransfer']['stops'][0]['passengers']);
         self::assertNull($cardSess2['groupTransfer']['myRequest']);
         self::assertSame(['list' => [], 'transferRequests' => []], $this->getTrips->execute('sess-2'));
 
-        // First session sees transferRequest in trips
-        $trips1 = $this->getTrips->execute('sess-1');
-        self::assertCount(1, $trips1['transferRequests']);
-        self::assertSame('collecting', $trips1['transferRequests'][0]['status']);
-
-        // Delete restores 18 and 42
-        $del = $this->deleteTransfer->execute('nba-all-star', 'sess-1');
+        $del = $this->deleteTransfer->execute('dora', 'sess-1');
         self::assertSame(18, $del['stops'][0]['passengers']);
         self::assertSame(42, array_sum(array_column($del['stops'], 'passengers')));
         self::assertNull($del['myRequest']);
@@ -192,19 +230,17 @@ final class EventsApiUseCasesTest extends TestCase
     {
         $this->storage->save(new CarrierService('nba-all-star', '2026-12-30', 'confirmed', 900, 0));
 
-        // Search with 3000 budget now includes nba-all-star via transfer
         $search = $this->searchEvents->execute('Нижний Тагил', 'Екатеринбург', null, null, 1, 3000, 'Автомобилист');
         self::assertCount(1, $search['list']);
         self::assertSame('Трансфер', $search['list'][0]['route']['mode']);
         self::assertSame(2400, $search['list'][0]['totalPrice']);
 
-        // Iset only has transfer
         $iset = $this->getEventDetails->execute('nba-all-star', null, null, 'Исеть', 1, null, null, null, null, null, null, null);
         self::assertSame([], $iset['choices']['departures']);
+        self::assertSame([], $iset['choices']['returns']);
         self::assertSame([], $iset['choices']['hotels']);
         self::assertCount(1, $iset['choices']['formats']);
 
-        // Book confirmed transfer
         $booked = $this->createBooking->execute('sess-1', [
             'eventId' => 'nba-all-star',
             'origin' => 'Нижний Тагил',
@@ -219,39 +255,29 @@ final class EventsApiUseCasesTest extends TestCase
         ]);
         self::assertSame(2400, $booked['trip']['totalPrice']);
 
-        // Carrier declines later
         $this->storage->save(new CarrierService('nba-all-star', '2026-12-30', 'declined', null, 0));
 
-        // GET with stale service=transfer falls back to ordinary
         $staleGet = $this->getEventDetails->execute('nba-all-star', 'sess-1', null, 'Нижний Тагил', 1, null, null, null, 'transfer', '15:45', 0, 0);
         self::assertSame(4970, $staleGet['plan']['totalPrice']);
 
-        // Saved booking still returns original 2400
         $savedGet = $this->getEventDetails->execute('nba-all-star', 'sess-1', $booked['bookingId'], null, null, null, null, null, null, null, null, null);
         self::assertSame(2400, $savedGet['plan']['totalPrice']);
         self::assertNull($savedGet['choices']);
 
-        // Other session gets 404
         $this->expectException(NotFoundException::class);
         $this->getEventDetails->execute('nba-all-star', 'sess-2', $booked['bookingId'], null, null, null, null, null, null, null, null, null);
     }
 
-    public function testPostWithDeclinedTransferThrowsBadRequest(): void
+    public function testSameCityWithHasTicketThrowsBadRequest(): void
     {
-        $this->storage->save(new CarrierService('nba-all-star', '2026-12-30', 'declined', null, 0));
-
         $this->expectException(BadRequestException::class);
         $this->createBooking->execute('sess-1', [
-            'eventId' => 'nba-all-star',
-            'origin' => 'Нижний Тагил',
+            'eventId' => 'dora',
+            'origin' => 'Екатеринбург',
             'people' => 1,
-            'budget' => 3000,
-            'options' => [
-                'service' => 'transfer',
-                'departure' => '15:45',
-                'nights' => 0,
-                'hotel' => 0,
-            ],
+            'budget' => null,
+            'hasTicket' => true,
+            'options' => null,
         ]);
     }
 

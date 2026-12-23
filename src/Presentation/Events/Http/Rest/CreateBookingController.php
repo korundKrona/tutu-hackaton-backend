@@ -35,6 +35,7 @@ final class CreateBookingController extends AbstractController
                     new OA\Property(property: 'origin', type: 'string', example: 'Нижний Тагил'),
                     new OA\Property(property: 'people', type: 'integer', minimum: 1, maximum: 12, example: 1),
                     new OA\Property(property: 'budget', type: 'integer', nullable: true, example: 5000),
+                    new OA\Property(property: 'hasTicket', type: 'boolean', example: false),
                     new OA\Property(
                         property: 'options',
                         type: 'object',
@@ -42,6 +43,7 @@ final class CreateBookingController extends AbstractController
                         properties: [
                             new OA\Property(property: 'service', type: 'string', nullable: true, example: 'transfer'),
                             new OA\Property(property: 'departure', type: 'string', example: '15:45'),
+                            new OA\Property(property: 'returnDeparture', type: 'string', nullable: true, example: '08:00'),
                             new OA\Property(property: 'nights', type: 'integer', minimum: 0, maximum: 2, example: 1),
                             new OA\Property(property: 'hotel', type: 'integer', minimum: 0, example: 0),
                         ],

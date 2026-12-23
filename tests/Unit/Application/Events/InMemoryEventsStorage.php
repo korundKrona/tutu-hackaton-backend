@@ -37,7 +37,7 @@ final class InMemoryEventsStorage implements
     private array $nevyanskBus = ['Екатеринбург' => 90, 'Нижний Тагил' => 50];
 
     /** @var array<string, int> */
-    private array $venueTransfers = ['nba-all-star' => 30];
+    private array $venueTransfers = ['dora' => 30, 'nba-all-star' => 30];
 
     /** @var array<string, list<TransferStop>> */
     private array $transferStops = [];
@@ -53,17 +53,17 @@ final class InMemoryEventsStorage implements
 
     public function __construct()
     {
-        $baseDate = new \DateTimeImmutable('2026-12-23');
         $rawEvents = [
-            ['id' => 'mukka', 'title' => 'МУККА', 'category' => 'concerts', 'city' => 'Екатеринбург', 'venue' => 'МТС Live Холл', 'daysAhead' => 3, 'time' => '19:00', 'price' => 1500, 'oldPrice' => 2000, 'cover' => 0, 'endTime' => '21:30', 'sport' => null],
-            ['id' => 'el-clasico', 'title' => 'Реал Мадрид — Барселона', 'category' => 'sports', 'city' => 'Стамбул', 'venue' => 'Олимпийский стадион', 'daysAhead' => 3, 'time' => '19:30', 'price' => 18000, 'oldPrice' => 20000, 'cover' => 1, 'endTime' => '21:30', 'sport' => null],
-            ['id' => 'formula-1', 'title' => 'Формула-1 в Баку', 'category' => 'sports', 'city' => 'Баку', 'venue' => 'Городская трасса', 'daysAhead' => 13, 'time' => '15:00', 'price' => 24000, 'oldPrice' => 30000, 'cover' => 7, 'endTime' => '17:00', 'sport' => null],
-            ['id' => 'onerepublic', 'title' => 'OneRepublic', 'category' => 'concerts', 'city' => 'Москва', 'venue' => 'ВТБ Арена', 'daysAhead' => 6, 'time' => '20:00', 'price' => 1700, 'oldPrice' => 2000, 'cover' => 3, 'endTime' => '22:30', 'sport' => null],
-            ['id' => 'nba-all-star', 'title' => 'Автомобилист — Ак Барс', 'sport' => 'Хоккей', 'category' => 'sports', 'city' => 'Екатеринбург', 'venue' => 'УГМК Арена', 'daysAhead' => 7, 'time' => '19:30', 'price' => 1500, 'oldPrice' => null, 'cover' => 4, 'endTime' => '22:00'],
-            ['id' => 'phantom-of-the-opera', 'title' => 'Призрак Оперы', 'category' => 'theatre', 'city' => 'Москва', 'venue' => 'Театр МДМ', 'daysAhead' => 8, 'time' => '19:00', 'price' => 6800, 'oldPrice' => 8000, 'cover' => 5, 'endTime' => '21:30', 'sport' => null],
-            ['id' => 'the-neighbourhood', 'title' => 'The Neighbourhood', 'category' => 'concerts', 'city' => 'Алматы', 'venue' => 'Алматы Арена', 'daysAhead' => 9, 'time' => '18:30', 'price' => 1600, 'oldPrice' => null, 'cover' => 6, 'endTime' => '20:30', 'sport' => null],
-            ['id' => 'lion-king', 'title' => 'Мюзикл «Король Лев»', 'category' => 'theatre', 'city' => 'Казань', 'venue' => 'Казань Экспо', 'daysAhead' => 5, 'time' => '18:00', 'price' => 9600, 'oldPrice' => 12000, 'cover' => 2, 'endTime' => '20:00', 'sport' => null],
-            ['id' => 'swan-lake', 'title' => 'Лебединое озеро', 'category' => 'theatre', 'city' => 'Нижний Тагил', 'venue' => 'Драмтеатр', 'daysAhead' => 15, 'time' => '19:00', 'price' => 8500, 'oldPrice' => null, 'cover' => 8, 'endTime' => '21:30', 'sport' => null],
+            ['id' => 'dora', 'title' => 'Дора', 'category' => 'concerts', 'city' => 'Екатеринбург', 'venue' => 'МТС Live Холл', 'date' => '2026-12-26', 'time' => '19:00', 'price' => 1500, 'oldPrice' => 2000, 'imageUrl' => '/api/images/dora.webp', 'endTime' => '22:00', 'sport' => null, 'suggestedOrigin' => null],
+            ['id' => 'tagil-fest', 'title' => 'Музыкальный фестиваль «Ритм Тагила»', 'category' => 'festivals', 'city' => 'Нижний Тагил', 'venue' => 'Площадь у Городского дворца молодёжи', 'date' => '2027-01-02', 'time' => '19:00', 'price' => 1200, 'oldPrice' => null, 'imageUrl' => '/api/images/tagil-fest.webp', 'endTime' => '21:00', 'sport' => null, 'suggestedOrigin' => 'Екатеринбург'],
+            ['id' => 'el-clasico', 'title' => 'Реал Мадрид — Барселона', 'category' => 'sports', 'city' => 'Стамбул', 'venue' => 'Олимпийский стадион', 'date' => '2026-12-26', 'time' => '19:30', 'price' => 18000, 'oldPrice' => 20000, 'imageUrl' => '/api/images/el-clasico.webp', 'endTime' => '21:30', 'sport' => null, 'suggestedOrigin' => null],
+            ['id' => 'formula-1', 'title' => 'Формула-1 в Баку', 'category' => 'sports', 'city' => 'Баку', 'venue' => 'Городская трасса', 'date' => '2027-01-05', 'time' => '15:00', 'price' => 24000, 'oldPrice' => 30000, 'imageUrl' => '/api/images/formula-1.webp', 'endTime' => '17:00', 'sport' => null, 'suggestedOrigin' => null],
+            ['id' => 'onerepublic', 'title' => 'OneRepublic', 'category' => 'concerts', 'city' => 'Москва', 'venue' => 'ВТБ Арена', 'date' => '2026-12-29', 'time' => '20:00', 'price' => 1700, 'oldPrice' => 2000, 'imageUrl' => '/api/images/onerepublic.webp', 'endTime' => '22:30', 'sport' => null, 'suggestedOrigin' => null],
+            ['id' => 'nba-all-star', 'title' => 'Автомобилист — Ак Барс', 'sport' => 'Хоккей', 'category' => 'sports', 'city' => 'Екатеринбург', 'venue' => 'УГМК Арена', 'date' => '2026-12-30', 'time' => '19:30', 'price' => 1500, 'oldPrice' => null, 'imageUrl' => '/api/images/hockey.webp', 'endTime' => '22:00', 'suggestedOrigin' => null],
+            ['id' => 'phantom-of-the-opera', 'title' => 'Призрак Оперы', 'category' => 'theatre', 'city' => 'Москва', 'venue' => 'Театр МДМ', 'date' => '2026-12-31', 'time' => '19:00', 'price' => 6800, 'oldPrice' => 8000, 'imageUrl' => '/api/images/phantom-of-the-opera.webp', 'endTime' => '21:30', 'sport' => null, 'suggestedOrigin' => null],
+            ['id' => 'the-neighbourhood', 'title' => 'The Neighbourhood', 'category' => 'concerts', 'city' => 'Алматы', 'venue' => 'Алматы Арена', 'date' => '2027-01-01', 'time' => '18:30', 'price' => 1600, 'oldPrice' => null, 'imageUrl' => '/api/images/live-concert.webp', 'endTime' => '20:30', 'sport' => null, 'suggestedOrigin' => null],
+            ['id' => 'lion-king', 'title' => 'Мюзикл «Король Лев»', 'category' => 'theatre', 'city' => 'Казань', 'venue' => 'Казань Экспо', 'date' => '2026-12-28', 'time' => '18:00', 'price' => 9600, 'oldPrice' => 12000, 'imageUrl' => '/api/images/lion-king.webp', 'endTime' => '20:00', 'sport' => null, 'suggestedOrigin' => null],
+            ['id' => 'swan-lake', 'title' => 'Лебединое озеро', 'category' => 'theatre', 'city' => 'Нижний Тагил', 'venue' => 'Драмтеатр', 'date' => '2027-01-07', 'time' => '19:00', 'price' => 8500, 'oldPrice' => null, 'imageUrl' => '/api/images/swan-lake.webp', 'endTime' => '21:30', 'sport' => null, 'suggestedOrigin' => null],
         ];
         foreach ($rawEvents as $row) {
             $this->events[] = new Event(
@@ -72,13 +72,14 @@ final class InMemoryEventsStorage implements
                 category: $row['category'],
                 city: $row['city'],
                 venue: $row['venue'],
-                date: $baseDate->modify(sprintf('+%d days', $row['daysAhead']))->format('Y-m-d'),
+                date: $row['date'],
                 time: $row['time'],
                 endTime: $row['endTime'],
                 price: $row['price'],
                 oldPrice: $row['oldPrice'],
-                cover: $row['cover'],
+                imageUrl: $row['imageUrl'],
                 sport: $row['sport'],
+                suggestedOrigin: $row['suggestedOrigin'],
             );
         }
 
@@ -89,29 +90,32 @@ final class InMemoryEventsStorage implements
         ];
 
         $this->cityRoutes = [
-            'Екатеринбург' => new CityRoute('Екатеринбург', 'Автобус', 'Северный автовокзал', 138, 0, 20, 10, ['11:00', '13:15', '15:45'], ['22:40', '08:00', '16:00'], [['name' => 'Уральский двор', 'rate' => 2200, 'walk' => 20], ['name' => 'Вид на Исеть', 'rate' => 3100, 'walk' => 10]]),
-            'Нижний Тагил' => new CityRoute('Нижний Тагил', 'Автобус', 'Автовокзал', 138, 0, 20, 10, ['13:15', '15:45'], ['22:40', '08:00', '16:00'], [['name' => 'У пруда', 'rate' => 1900, 'walk' => 20], ['name' => 'Демидовский', 'rate' => 2500, 'walk' => 10]]),
-            'Казань' => new CityRoute('Казань', 'Самолёт', 'Аэропорт Казань', 95, -120, 35, 60, ['09:20', '13:00'], ['22:55', '09:30', '16:10'], [['name' => 'Казанский посад', 'rate' => 2600, 'walk' => 20], ['name' => 'У Кремля', 'rate' => 3400, 'walk' => 10]]),
-            'Москва' => new CityRoute('Москва', 'Самолёт', 'Аэропорт Шереметьево', 160, -120, 60, 60, ['09:00', '13:20'], ['23:50', '10:00', '16:15'], [['name' => 'Петровский парк', 'rate' => 2900, 'walk' => 20], ['name' => 'Городской сад', 'rate' => 4100, 'walk' => 10]]),
-            'Баку' => new CityRoute('Баку', 'Самолёт', 'Аэропорт Гейдар Алиев', 210, -60, 50, 90, ['07:00', '09:30'], ['22:10', '10:30', '17:00'], [['name' => 'Приморский бульвар', 'rate' => 3200, 'walk' => 20], ['name' => 'Каспий', 'rate' => 4500, 'walk' => 10]]),
-            'Алматы' => new CityRoute('Алматы', 'Самолёт', 'Аэропорт Алматы', 180, 0, 55, 90, ['08:15', '12:00'], ['23:35', '11:00', '16:30'], [['name' => 'Алатау', 'rate' => 2500, 'walk' => 20], ['name' => 'Яблоневый сад', 'rate' => 3700, 'walk' => 10]]),
-            'Стамбул' => new CityRoute('Стамбул', 'Самолёт', 'Аэропорт Стамбул', 315, -120, 70, 90, ['07:20', '11:00'], ['22:45', '11:50', '17:40'], [['name' => 'Золотой Рог', 'rate' => 3900, 'walk' => 20], ['name' => 'Босфор', 'rate' => 5200, 'walk' => 10]]),
+            'Екатеринбург' => new CityRoute('Екатеринбург', 'Автобус', 'Северный автовокзал', 138, 0, 20, 10, ['11:00', '13:15', '15:45'], [['22:40'], ['08:00', '12:30'], ['16:00', '18:00']], [['name' => 'Уральский двор', 'rate' => 2200, 'walk' => 20], ['name' => 'Вид на Исеть', 'rate' => 3100, 'walk' => 10]]),
+            'Нижний Тагил' => new CityRoute('Нижний Тагил', 'Автобус', 'Автовокзал', 138, 0, 20, 10, ['13:15', '15:45'], [['21:55', '22:40'], ['08:00', '12:30'], ['16:00', '18:00']], [['name' => 'У пруда', 'rate' => 1900, 'walk' => 20], ['name' => 'Демидовский', 'rate' => 2500, 'walk' => 10]]),
+            'Казань' => new CityRoute('Казань', 'Самолёт', 'Аэропорт Казань', 95, -120, 35, 60, ['09:20', '13:00'], [['22:55'], ['09:30', '12:30'], ['16:10', '18:00']], [['name' => 'Казанский посад', 'rate' => 2600, 'walk' => 20], ['name' => 'У Кремля', 'rate' => 3400, 'walk' => 10]]),
+            'Москва' => new CityRoute('Москва', 'Самолёт', 'Аэропорт Шереметьево', 160, -120, 60, 60, ['09:00', '13:20'], [['23:50'], ['10:00', '12:30'], ['16:15', '18:00']], [['name' => 'Петровский парк', 'rate' => 2900, 'walk' => 20], ['name' => 'Городской сад', 'rate' => 4100, 'walk' => 10]]),
+            'Баку' => new CityRoute('Баку', 'Самолёт', 'Аэропорт Гейдар Алиев', 210, -60, 50, 90, ['07:00', '09:30'], [['22:10'], ['10:30', '12:30'], ['17:00', '18:00']], [['name' => 'Приморский бульвар', 'rate' => 3200, 'walk' => 20], ['name' => 'Каспий', 'rate' => 4500, 'walk' => 10]]),
+            'Алматы' => new CityRoute('Алматы', 'Самолёт', 'Аэропорт Алматы', 180, 0, 55, 90, ['08:15', '12:00'], [['23:35'], ['11:00', '12:30'], ['16:30', '18:00']], [['name' => 'Алатау', 'rate' => 2500, 'walk' => 20], ['name' => 'Яблоневый сад', 'rate' => 3700, 'walk' => 10]]),
+            'Стамбул' => new CityRoute('Стамбул', 'Самолёт', 'Аэропорт Стамбул', 315, -120, 70, 90, ['07:20', '11:00'], [['22:45'], ['11:50', '12:30'], ['17:40', '18:00']], [['name' => 'Золотой Рог', 'rate' => 3900, 'walk' => 20], ['name' => 'Босфор', 'rate' => 5200, 'walk' => 10]]),
         ];
 
         $this->transferStops = [
+            'dora' => [
+                new TransferStop('dora', 'Нижний Тагил', 180, 18),
+                new TransferStop('dora', 'Невьянск', 120, 12),
+                new TransferStop('dora', 'Верх-Нейвинский', 90, 5),
+                new TransferStop('dora', 'Исеть', 45, 7),
+            ],
             'nba-all-star' => [
                 new TransferStop('nba-all-star', 'Нижний Тагил', 180, 18),
                 new TransferStop('nba-all-star', 'Невьянск', 120, 12),
                 new TransferStop('nba-all-star', 'Верх-Нейвинский', 90, 5),
                 new TransferStop('nba-all-star', 'Исеть', 45, 7),
             ],
-            'mukka' => [
-                new TransferStop('mukka', 'Нижний Тагил', 180, 14),
-                new TransferStop('mukka', 'Невьянск', 120, 9),
-                new TransferStop('mukka', 'Верх-Нейвинский', 90, 4),
-                new TransferStop('mukka', 'Исеть', 45, 6),
-            ],
         ];
+
+        $this->carrierServices['dora:2026-12-26'] = new CarrierService('dora', '2026-12-26', 'collecting', null, 0, 45, 1200, '2026-12-25T18:00');
+        $this->carrierServices['nba-all-star:2026-12-30'] = new CarrierService('nba-all-star', '2026-12-30', 'collecting', null, 0, 45, 1200, '2026-12-29T18:00');
     }
 
     public function findAllFeaturedOrdered(): array

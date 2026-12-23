@@ -70,6 +70,11 @@ final readonly class CreateBookingUseCase
             throw BadRequestException::forField('options', 'Некорректный формат options.');
         }
 
+        $hasTicket = $payload['hasTicket'] ?? false;
+        if (!is_bool($hasTicket)) {
+            throw BadRequestException::forField('hasTicket', 'Поле hasTicket должно быть boolean.');
+        }
+
         $cityRoute = $this->catalogRepository->findCityRoute($event->city);
         $fare = $this->catalogRepository->findFare($origin, $event->city);
         $connection = $this->catalogRepository->findAirportConnection($origin) ?? 0;
@@ -95,6 +100,7 @@ final readonly class CreateBookingUseCase
             $event,
             $origin,
             $people,
+            $hasTicket,
             $budget,
             $options,
             $fare,

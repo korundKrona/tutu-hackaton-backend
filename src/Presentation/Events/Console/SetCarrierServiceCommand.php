@@ -72,12 +72,16 @@ final class SetCarrierServiceCommand extends Command
             return Command::FAILURE;
         }
 
+        $existing = $this->carrierServiceRepository->findForEvent($event->id, $event->date);
         $service = new CarrierService(
             eventId: $event->id,
             eventDate: $event->date,
             status: $status,
             price: $price,
             delay: (int) $delayRaw,
+            minPassengers: $existing->minPassengers,
+            estimatedPrice: $existing->estimatedPrice,
+            decisionBy: $existing->decisionBy,
         );
 
         $this->carrierServiceRepository->save($service);
