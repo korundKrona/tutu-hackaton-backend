@@ -9,3 +9,28 @@ services:
     _defaults:
         autowire: true
         autoconfigure: true
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/Kernel.php'
+            - '../src/Migrations/'
+            - '../src/Application/*/Domain/Enum/'
+            - '../src/Application/*/Domain/Model/'
+            - '../src/Application/*/Domain/ValueObject/'
+            - '../src/Application/*/DTO/'
+            - '../src/Application/*/Exception/'
+            - '../src/Infrastructure/*/Persistence/Doctrine/Entity/'
+            - '../src/Presentation/*/Http/Request/'
+
+    App\Application\Events\Port\Outbound\EventCatalogRepositoryInterface:
+        alias: App\Infrastructure\Events\Persistence\Doctrine\Repository\DoctrineEventCatalogRepository
+
+    App\Application\Events\Port\Outbound\TransferRequestRepositoryInterface:
+        alias: App\Infrastructure\Events\Persistence\Doctrine\Repository\DoctrineTransferRequestRepository
+
+    App\Application\Events\Port\Outbound\CarrierServiceRepositoryInterface:
+        alias: App\Infrastructure\Events\Persistence\Doctrine\Repository\DoctrineCarrierServiceRepository
+
+    App\Application\Events\Port\Outbound\BookingRepositoryInterface:
+        alias: App\Infrastructure\Events\Persistence\Doctrine\Repository\DoctrineBookingRepository

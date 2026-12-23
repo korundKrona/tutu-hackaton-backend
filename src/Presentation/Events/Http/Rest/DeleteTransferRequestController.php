@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Presentation\Events\Http\Rest;
+
+use App\Application\Events\UseCase\DeleteTransferRequestUseCase;
+use App\Presentation\Events\Http\SessionCookieHelper;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Routing\Attribute\Route;
+
+final class DeleteTransferRequestController extends AbstractController
+{
+    public function __construct(
+        private readonly DeleteTransferRequestUseCase $useCase,
+        private readonly SessionCookieHelper $sessionHelper,
+    ) {
+    }
+
+    #[Route('/events/{eventId}/transfer-request', name: 'api_events_transfer_request_delete', methods: ['DELETE'])]
+    public function __invoke(string $eventId, Request $request): JsonResponse
+    {
+        $result = $this->useCase->execute(
+            eventId: $eventId,
+            sessionId: $this->sessionHelper->getSessionId($request),
+        );
+
+        $response = $this->json([
+            'status' => 'success',
+            'message' => null,
+            'result' => $result,
+        ]);
+        $response->setEncodingOptions(JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        return $response;
+    }
+}

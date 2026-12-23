@@ -21,6 +21,12 @@ doctrine:
                 dir: '%kernel.project_dir%/src/Infrastructure/Common/Persistence/Doctrine/Entity'
                 prefix: 'App\Infrastructure\Common\Persistence\Doctrine\Entity'
                 alias: App
+            Events:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Infrastructure/Events/Persistence/Doctrine/Entity'
+                prefix: 'App\Infrastructure\Events\Persistence\Doctrine\Entity'
+                alias: Events
 
 when@test:
     doctrine:

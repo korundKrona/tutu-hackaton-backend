@@ -5,6 +5,13 @@ rest_controllers:
     type: attribute
     prefix: /api/v1
 
+events_rest_controllers:
+    resource:
+        path: ../src/Presentation/Events/Http/Rest/
+        namespace: App\Presentation\Events\Http\Rest
+    type: attribute
+    prefix: /api
+
 webhook_controllers:
     resource:
         path: ../src/Presentation/Common/Http/Webhook/
