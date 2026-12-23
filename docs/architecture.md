@@ -132,3 +132,53 @@ src/
    * при необходимости добавляешь `<Name>Mapper.php` рядом с клиентом;
    * регистрируешь инстанс шлюза и алиас порта в `config/services.yaml` (и URL/токен в `.env`).
 3. **Подмена реализации:** `Application` зависит только от интерфейсов, поэтому переключение между `in_memory`, `db` и `api` делается в `config/services.yaml` и `.env` без изменения бизнес-кода.
+
+---
+
+## 5. Ограниченные контексты (`<Context>`) и `Common`
+
+По мере роста проекта предметная логика выносится из `Common` в отдельные папки контекстов во всех трёх слоях:
+* `src/Application/<Context>/` — доменные модели, `DTO`, `Exception`, `Port`, `UseCase`;
+* `src/Infrastructure/<Context>/` — `Entity`, `Repository`, `DataProvider`;
+* `src/Presentation/<Context>/` — контроллеры и `Request` DTO.
+
+В `Common` остаются только общие переиспользуемые элементы (например, `User`, `HealthCheckController`, единый `ApiExceptionListener`, `Gateway`).
+
+При добавлении нового контекста `<Context>` необходимо:
+1. Добавить маппинг Doctrine в `config/packages/doctrine.yaml`:
+   ```yaml
+   <Context>:
+       type: attribute
+       is_bundle: false
+       dir: '%kernel.project_dir%/src/Infrastructure/<Context>/Persistence/Doctrine/Entity'
+       prefix: 'App\Infrastructure\<Context>\Persistence\Doctrine\Entity'
+       alias: <Context>
+   ```
+2. Подключить роутинг контроллеров контекста в `config/routes.yaml`:
+   ```yaml
+   <context>_rest_controllers:
+       resource:
+           path: ../src/Presentation/<Context>/Http/Rest/
+           namespace: App\Presentation\<Context>\Http\Rest
+       type: attribute
+       prefix: /api/v1
+   ```
+3. Исключить `Domain/`, `DTO/`, `Exception/` и `Request/` из autowiring и привязать Outbound-порты к реализациям в `config/services.yaml`.
+
+---
+
+## 6. Сборка `Response` и обработка ошибок
+
+* **Сборка ответа в `UseCase`**: выходные `Response` DTO (`final readonly class`) содержат статический метод `from(...)`. Маппинг доменной модели в `Response` выполняется внутри `UseCase`, а контроллер только передаёт `Command`/`Query` и возвращает `$this->json($response)`.
+* **Тонкие контроллеры**: каждый endpoint оформляется отдельным invokable-контроллером. Входные данные валидируются и десериализуются через `#[MapRequestPayload]` и `#[MapQueryString]`. Блоки `try/catch` в контроллерах не используются.
+* **Единый обработчик исключений**: `ApiExceptionListener` (`#[AsEventListener(event: KernelEvents::EXCEPTION)]`) перехватывает ошибки на путях `/api/`, преобразует `ValidationFailedException` в список `violations`, а доменные исключения (наследники `\DomainException`) — в JSON с соответствующим HTTP-кодом (`403`, `404`, `409`, `422`).
+* **Документация OpenAPI**: контроллеры размечаются атрибутами `nelmio/api-doc-bundle` (`#[OA\Tag]`, `#[OA\Post]` / `#[OA\Get]`, `new Model(type: ...)`).
+
+---
+
+## 7. Проверка архитектуры и тестирования
+
+* **Контейнер и маршруты**: `php bin/console lint:container`, `php bin/console debug:router`.
+* **Схема БД и маппинг**: `php bin/console doctrine:migrations:migrate --no-interaction`, `php bin/console doctrine:schema:validate --skip-sync`.
+* **OpenAPI**: `php bin/console nelmio:apidoc:dump --format=json`.
+* **Юнит-тесты**: размещаются в `tests/Unit/Application/<Context>/UseCase/` и тестируют `UseCase` с in-memory или анонимными реализациями выходных портов без запуска БД и Symfony-контейнера.
