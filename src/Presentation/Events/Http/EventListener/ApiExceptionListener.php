@@ -57,7 +57,7 @@ final class ApiExceptionListener
             $response = new JsonResponse([
                 'status' => 'error',
                 'message' => 'Внутренняя ошибка сервиса.',
-                'errors' => [],
+                'errors' => [$throwable->getMessage(),],
                 'result' => null,
             ], 500);
         }
