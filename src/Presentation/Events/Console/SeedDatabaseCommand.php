@@ -51,7 +51,7 @@ final class SeedDatabaseCommand extends Command
     private function seedEvents(): void
     {
         $events = [
-            ['id' => 'dora', 'title' => 'Дора', 'category' => 'concerts', 'city' => 'Екатеринбург', 'venue' => 'МТС Live Холл', 'date' => '2026-12-26', 'time' => '19:00', 'endTime' => '22:00', 'price' => 1500, 'oldPrice' => 2000, 'imageUrl' => '/api/images/dora.webp', 'sport' => null, 'suggestedOrigin' => null],
+            ['id' => 'dora', 'title' => 'Дора', 'category' => 'concerts', 'city' => 'Екатеринбург', 'venue' => 'МТС Live Холл', 'date' => '2026-12-26', 'time' => '19:00', 'endTime' => '21:30', 'price' => 1500, 'oldPrice' => 2000, 'imageUrl' => '/api/images/dora.webp', 'sport' => null, 'suggestedOrigin' => null],
             ['id' => 'tagil-fest', 'title' => 'Музыкальный фестиваль «Ритм Тагила»', 'category' => 'festivals', 'city' => 'Нижний Тагил', 'venue' => 'Площадь у Городского дворца молодёжи', 'date' => '2027-01-02', 'time' => '19:00', 'endTime' => '21:00', 'price' => 1200, 'oldPrice' => null, 'imageUrl' => '/api/images/tagil-fest.webp', 'sport' => null, 'suggestedOrigin' => 'Екатеринбург'],
             ['id' => 'el-clasico', 'title' => 'Реал Мадрид — Барселона', 'category' => 'sports', 'city' => 'Стамбул', 'venue' => 'Олимпийский стадион', 'date' => '2026-12-26', 'time' => '19:30', 'endTime' => '21:30', 'price' => 18000, 'oldPrice' => 20000, 'imageUrl' => '/api/images/el-clasico.webp', 'sport' => null, 'suggestedOrigin' => null],
             ['id' => 'formula-1', 'title' => 'Формула-1 в Баку', 'category' => 'sports', 'city' => 'Баку', 'venue' => 'Городская трасса', 'date' => '2027-01-05', 'time' => '15:00', 'endTime' => '17:00', 'price' => 24000, 'oldPrice' => 30000, 'imageUrl' => '/api/images/formula-1.webp', 'sport' => null, 'suggestedOrigin' => null],
@@ -169,7 +169,7 @@ final class SeedDatabaseCommand extends Command
                 'transfer' => 20,
                 'boarding' => 10,
                 'departures' => ['11:00', '13:15', '15:45'],
-                'returns' => [['22:40'], ['08:00', '12:30'], ['16:00', '18:00']],
+                'returns' => [['22:20', '22:40'], ['08:00', '12:30'], ['16:00', '18:00']],
                 'hotels' => [
                     ['name' => 'Уральский двор', 'rate' => 2200, 'walk' => 20],
                     ['name' => 'Вид на Исеть', 'rate' => 3100, 'walk' => 10],
@@ -330,7 +330,7 @@ final class SeedDatabaseCommand extends Command
     private function seedVenueTransfers(): void
     {
         $transfers = [
-            'dora' => 30,
+            'dora' => 20,
             'nba-all-star' => 30,
         ];
 

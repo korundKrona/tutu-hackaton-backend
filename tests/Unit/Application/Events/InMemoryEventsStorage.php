@@ -37,7 +37,7 @@ final class InMemoryEventsStorage implements
     private array $nevyanskBus = ['Екатеринбург' => 90, 'Нижний Тагил' => 50];
 
     /** @var array<string, int> */
-    private array $venueTransfers = ['dora' => 30, 'nba-all-star' => 30];
+    private array $venueTransfers = ['dora' => 20, 'nba-all-star' => 30];
 
     /** @var array<string, list<TransferStop>> */
     private array $transferStops = [];
@@ -54,7 +54,7 @@ final class InMemoryEventsStorage implements
     public function __construct()
     {
         $rawEvents = [
-            ['id' => 'dora', 'title' => 'Дора', 'category' => 'concerts', 'city' => 'Екатеринбург', 'venue' => 'МТС Live Холл', 'date' => '2026-12-26', 'time' => '19:00', 'price' => 1500, 'oldPrice' => 2000, 'imageUrl' => '/api/images/dora.webp', 'endTime' => '22:00', 'sport' => null, 'suggestedOrigin' => null],
+            ['id' => 'dora', 'title' => 'Дора', 'category' => 'concerts', 'city' => 'Екатеринбург', 'venue' => 'МТС Live Холл', 'date' => '2026-12-26', 'time' => '19:00', 'price' => 1500, 'oldPrice' => 2000, 'imageUrl' => '/api/images/dora.webp', 'endTime' => '21:30', 'sport' => null, 'suggestedOrigin' => null],
             ['id' => 'tagil-fest', 'title' => 'Музыкальный фестиваль «Ритм Тагила»', 'category' => 'festivals', 'city' => 'Нижний Тагил', 'venue' => 'Площадь у Городского дворца молодёжи', 'date' => '2027-01-02', 'time' => '19:00', 'price' => 1200, 'oldPrice' => null, 'imageUrl' => '/api/images/tagil-fest.webp', 'endTime' => '21:00', 'sport' => null, 'suggestedOrigin' => 'Екатеринбург'],
             ['id' => 'el-clasico', 'title' => 'Реал Мадрид — Барселона', 'category' => 'sports', 'city' => 'Стамбул', 'venue' => 'Олимпийский стадион', 'date' => '2026-12-26', 'time' => '19:30', 'price' => 18000, 'oldPrice' => 20000, 'imageUrl' => '/api/images/el-clasico.webp', 'endTime' => '21:30', 'sport' => null, 'suggestedOrigin' => null],
             ['id' => 'formula-1', 'title' => 'Формула-1 в Баку', 'category' => 'sports', 'city' => 'Баку', 'venue' => 'Городская трасса', 'date' => '2027-01-05', 'time' => '15:00', 'price' => 24000, 'oldPrice' => 30000, 'imageUrl' => '/api/images/formula-1.webp', 'endTime' => '17:00', 'sport' => null, 'suggestedOrigin' => null],
@@ -90,7 +90,7 @@ final class InMemoryEventsStorage implements
         ];
 
         $this->cityRoutes = [
-            'Екатеринбург' => new CityRoute('Екатеринбург', 'Автобус', 'Северный автовокзал', 138, 0, 20, 10, ['11:00', '13:15', '15:45'], [['22:40'], ['08:00', '12:30'], ['16:00', '18:00']], [['name' => 'Уральский двор', 'rate' => 2200, 'walk' => 20], ['name' => 'Вид на Исеть', 'rate' => 3100, 'walk' => 10]]),
+            'Екатеринбург' => new CityRoute('Екатеринбург', 'Автобус', 'Северный автовокзал', 138, 0, 20, 10, ['11:00', '13:15', '15:45'], [['22:20', '22:40'], ['08:00', '12:30'], ['16:00', '18:00']], [['name' => 'Уральский двор', 'rate' => 2200, 'walk' => 20], ['name' => 'Вид на Исеть', 'rate' => 3100, 'walk' => 10]]),
             'Нижний Тагил' => new CityRoute('Нижний Тагил', 'Автобус', 'Автовокзал', 138, 0, 20, 10, ['13:15', '15:45'], [['21:55', '22:40'], ['08:00', '12:30'], ['16:00', '18:00']], [['name' => 'У пруда', 'rate' => 1900, 'walk' => 20], ['name' => 'Демидовский', 'rate' => 2500, 'walk' => 10]]),
             'Казань' => new CityRoute('Казань', 'Самолёт', 'Аэропорт Казань', 95, -120, 35, 60, ['09:20', '13:00'], [['22:55'], ['09:30', '12:30'], ['16:10', '18:00']], [['name' => 'Казанский посад', 'rate' => 2600, 'walk' => 20], ['name' => 'У Кремля', 'rate' => 3400, 'walk' => 10]]),
             'Москва' => new CityRoute('Москва', 'Самолёт', 'Аэропорт Шереметьево', 160, -120, 60, 60, ['09:00', '13:20'], [['23:50'], ['10:00', '12:30'], ['16:15', '18:00']], [['name' => 'Петровский парк', 'rate' => 2900, 'walk' => 20], ['name' => 'Городской сад', 'rate' => 4100, 'walk' => 10]]),
