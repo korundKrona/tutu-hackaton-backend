@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-8 -10 658 416">
+  <defs>
+    <linearGradient id="orange" x2="0.22" y2="1">
+      <stop stop-color="#ffbc28"/><stop offset=".14" stop-color="#ff7606"/><stop offset=".68" stop-color="#f64402"/><stop offset=".96" stop-color="#fc7100"/><stop offset="1" stop-color="#ffbd13"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0.13" y2="1">
+      <stop stop-color="#fff5cb"/><stop offset=".35" stop-color="#ff962c"/><stop offset=".86" stop-color="#ed3b03"/><stop offset="1" stop-color="#ffad00"/>
+    </linearGradient>
+    <linearGradient id="ice" x2=".09" y2="1">
+      <stop stop-color="#54fcef"/><stop offset=".28" stop-color="#00d9eb"/><stop offset=".9" stop-color="#00b6d2"/><stop offset="1" stop-color="#02869f"/>
+    </linearGradient>
+    <linearGradient id="snow" x2=".45" y2="1">
+      <stop stop-color="#fff"/><stop offset=".63" stop-color="#f6f5f1"/><stop offset="1" stop-color="#eae7e4"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-30%" width="150%" height="180%">
+      <feDropShadow dx="3" dy="10" stdDeviation="5" flood-color="#611301" flood-opacity=".75"/>
+    </filter>
+    <filter id="blueShadow" x="-20%" y="-30%" width="150%" height="180%">
+      <feDropShadow dx="3" dy="6" stdDeviation="3" flood-color="#005c72" flood-opacity=".9"/>
+    </filter>
+    <path id="base" d="M25 168C-26 117 9 10 101 10q74-3 87 36l14 1q-2-36 32-35l39 1q15-9 58 2 23-10 56-3 18-6 69-2 17-3 40 1l89 1q31 0 32 27l4 171q0 20-5 25 26 37-1 67-28 32-103 6-14 3-46-1l-281 5q-47 15-65 2-36 7-51-13-57 10-56-28l1-81q0-16 11-24Z"/>
+    <path id="letters" fill-rule="evenodd" d="M176 76l-42 5q-8-17-31-16c-45 0-48 61-3 62q26 0 34-20l44-3q-7 58-78 58C0 162 0 32 102 32q59 0 74 44Z
+      M228 31h30v35l36-1V30h29v101h-29V94l-36 1v39h-30z
+      M370 27c54-1 57 104 0 105-56 2-55-104 0-105ZM370 50c-24 0-23 59 0 59s23-59 0-59Z
+      M415 33h30q30 0 30 25 0 12-10 18 13 6 13 23 0 25-32 25h-31zm20 17v18h9q11 0 11-9t-11-9zm0 34v21h9q13 0 13-11t-13-10z
+      M483 35h18v27h5q28 0 28 28 0 29-29 29h-22zm18 44v23h5q10 0 10-12t-10-11zm37-44h16v83h-16z
+      M561 36h16l10 34 9-34h15v79h-13V73l-9 28h-5l-10-28v44h-13z
+      M34 186l39-5v21l-22 3v74H34z
+      M115 173c51-3 52 106 0 108-52 2-53-104 0-108Zm0 23c-22 1-21 62 0 61 20-1 20-62 0-61Z
+      M155 259h7q12-19 13-89l70-6v92h11v45h-25v-19h-52v19h-24zm36-2h27v-66l-18 2q-1 44-9 64Z
+      M318 152c73-4 74 130 0 132-75 3-76-127 0-132Zm0 28c-32 1-32 76 0 75 31-1 31-76 0-75Z
+      M385 154l48-4 27 68 27-74 47-5v141h-36v-78l-29 78h-21l-28-71v71h-35z
+      M548 138l54-5-7 88h-37zm28 99c40 0 40 49 1 49-40 0-41-49-1-49Z"/>
+    <path id="plate" d="M329 285h219q22 0 15 21l-23 68q-4 13-22 13H289q-18 0-10-19l28-69q6-14 22-14Z"/>
+    <path id="year" fill-rule="evenodd" d="M0 21C0-7 54-7 54 18q0 11-22 23h21v15H2V44q32-20 32-24c0-7-13-7-14 1Zm87-19c39 0 39 55 0 55S48 2 87 2Zm0 14c-13 0-13 27 0 27s13-27 0-27Zm33 5c0-28 54-28 54-3q0 11-22 23h21v15h-51V44q32-20 32-24c0-7-13-7-14 1Zm59-18h55v14l-25 39h-24l26-38h-32z"/>
+  </defs>
+  <g transform="rotate(-3 322 162)" stroke-linejoin="round">
+    <use xlink:href="#base" y="6" stroke="#edff50" stroke-width="10" fill="#edff50"/>
+    <use xlink:href="#base" stroke="#fff99c" stroke-width="8" fill="#fff99c"/>
+    <use xlink:href="#base" y="4" stroke="#dd3b04" stroke-width="5" fill="#cc2c01"/>
+    <use xlink:href="#base" stroke="url(#edge)" stroke-width="5" fill="url(#orange)"/>
+    <use xlink:href="#base" transform="translate(6 6) scale(.98 .95)" stroke="#ffac59" stroke-opacity=".62" stroke-width="3" fill="none"/>
+    <use xlink:href="#letters" y="5" fill="#d0c3be" filter="url(#shadow)"/>
+    <use xlink:href="#letters" y="3" fill="#dfd5d2" stroke="#dfd5d2" stroke-width="2"/>
+    <use xlink:href="#letters" stroke="white" stroke-width="1.6" fill="url(#snow)"/>
+  </g>
+  <g transform="rotate(2 420 340)" stroke-linejoin="round">
+    <use xlink:href="#plate" y="4" fill="#d2ff3f" stroke="#d2ff3f" stroke-width="11"/>
+    <use xlink:href="#plate" stroke="#fffc85" stroke-width="8" fill="#fffc85"/>
+    <use xlink:href="#plate" stroke="#00babe" stroke-width="4" fill="url(#ice)"/>
+    <use xlink:href="#plate" transform="translate(17 33) scale(.96 .9)" stroke="#70ffff" stroke-width="2" fill="none"/>
+    <g transform="translate(322 306) skewX(-17)">
+      <use xlink:href="#year" y="4" fill="#c6d6d7" filter="url(#blueShadow)"/>
+      <use xlink:href="#year" fill="url(#snow)" stroke="#fff" stroke-width="1.5"/>
+    </g>
+  </g>
+</svg>
