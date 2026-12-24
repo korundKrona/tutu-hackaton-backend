@@ -1,0 +1,1 @@
+const s=()=>{const e=new WeakMap,o=r=>{var n;(n=e.get(r))==null||n.abort(),e.delete(r)};return{start:r=>{o(r);const n=new AbortController;return e.set(r,n),{signal:n.signal,runFinally:()=>{e.get(r)===n&&e.delete(r)}}},abort:o}};export{s as c};
